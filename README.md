@@ -6,7 +6,7 @@ One mouse. One keyboard. Two Windows PCs.
 
 ## Start (3 minutes)
 
-1. Run `InputHop.exe` on both PCs. *No download yet: [build it](#build) first.*
+1. [Download `InputHop.exe`](https://github.com/Eamirus/input-hop/releases/latest/download/InputHop.exe) and run it on both PCs.
 2. PC with the mouse: press **Start**.
 3. Second PC: choose **This is the second computer**, type the code and address from the first PC, press **Start**.
 
