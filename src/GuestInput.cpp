@@ -1,0 +1,154 @@
+#include "GuestInput.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "Screen.h"
+
+namespace
+{
+void SendMouse(DWORD flags, DWORD data = 0, LONG x = 0, LONG y = 0)
+{
+    INPUT in{};
+    in.type = INPUT_MOUSE;
+    in.mi.dwFlags = flags;
+    in.mi.mouseData = data;
+    in.mi.dx = x;
+    in.mi.dy = y;
+    SendInput(1, &in, sizeof(in));
+}
+
+void SendKey(const Msg& key, bool down)
+{
+    INPUT in{};
+    in.type = INPUT_KEYBOARD;
+    in.ki.dwFlags = (key.a ? KEYEVENTF_EXTENDEDKEY : 0) | (down ? 0 : KEYEVENTF_KEYUP);
+    in.ki.wScan = static_cast<WORD>(key.x);
+    // По скан-коду клавиша работает в раскладке этого компьютера. У Pause и NumLock он общий, у части медиаклавиш его нет.
+    if (key.x && key.y != VK_PAUSE && key.y != VK_NUMLOCK) in.ki.dwFlags |= KEYEVENTF_SCANCODE;
+    else in.ki.wVk = static_cast<WORD>(key.y);
+    SendInput(1, &in, sizeof(in));
+}
+
+// Округление вверх даёт точное попадание в пиксель после обратного пересчёта Windows.
+LONG ToAbsolute(LONG pos, LONG origin, LONG size)
+{
+    return static_cast<LONG>((static_cast<long long>(pos - origin) * 65536 + size - 1) / size);
+}
+}
+
+void GuestInput::Handle(const Msg& msg)
+{
+    switch (msg.type)
+    {
+    case MsgType::Enter:
+        if (msg.a > static_cast<uint8_t>(Side::Bottom)) return;
+        m_returnSide = Opposite(static_cast<Side>(msg.a));
+        m_inside = true;
+        m_restX = m_restY = 0;
+        PlaceCursor(EdgePoint(m_returnSide, msg.x));
+        break;
+    case MsgType::Leave:
+        ReleaseAll();
+        m_inside = false;
+        break;
+    case MsgType::Move:
+        if (m_inside) Move(msg.x, msg.y);
+        break;
+    case MsgType::Button:
+        if (m_inside) Button(msg.a, msg.b != 0);
+        break;
+    case MsgType::Wheel:
+        if (m_inside) SendMouse(msg.a ? MOUSEEVENTF_HWHEEL : MOUSEEVENTF_WHEEL, static_cast<DWORD>(msg.x));
+        break;
+    case MsgType::Key:
+        if (m_inside) Key(msg);
+        break;
+    default:
+        break;
+    }
+}
+
+void GuestInput::PlaceCursor(POINT p)
+{
+    m_pos = p;
+    m_lastMove = GetTickCount64();
+    const RECT v = VirtualScreen();
+    SendMouse(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK, 0,
+              ToAbsolute(p.x, v.left, v.right - v.left), ToAbsolute(p.y, v.top, v.bottom - v.top));
+}
+
+void GuestInput::Move(int32_t dx, int32_t dy)
+{
+    // После паузы курсор мог сдвинуть тачпад.
+    if (GetTickCount64() - m_lastMove > 100) GetCursorPos(&m_pos);
+
+    m_restX += dx * m_speed;
+    m_restY += dy * m_speed;
+    const LONG stepX = static_cast<LONG>(std::trunc(m_restX)), stepY = static_cast<LONG>(std::trunc(m_restY));
+    m_restX -= stepX;
+    m_restY -= stepY;
+    if (!stepX && !stepY) return;
+
+    POINT to{m_pos.x + stepX, m_pos.y + stepY};
+    const bool towardsHost = m_returnSide == Side::Left ? stepX < 0
+        : m_returnSide == Side::Right ? stepX > 0
+        : m_returnSide == Side::Top ? stepY < 0
+        : stepY > 0;
+
+    if (towardsHost && !m_held && CrossesEdge(m_pos, to, m_returnSide, INT32_MIN / 2))
+    {
+        ReleaseAll();
+        m_inside = false;
+        Msg leave;
+        leave.type = MsgType::Leave;
+        leave.x = EdgeRatio(to, m_returnSide);
+        m_link.Post(leave);
+        return;
+    }
+    if (!MonitorFromPoint(to, MONITOR_DEFAULTTONULL)) to = ClampTo(to, MonitorRect(to));
+    PlaceCursor(to);
+}
+
+void GuestInput::Button(uint8_t index, bool down)
+{
+    static constexpr struct { DWORD down, up, data; } Map[] = {
+        {MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, 0},
+        {MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, 0},
+        {MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, 0},
+        {MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, XBUTTON1},
+        {MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, XBUTTON2},
+    };
+    if (index >= std::size(Map)) return;
+
+    const unsigned bit = 1u << index;
+    if (!down && !(m_held & bit)) return;
+    m_held = down ? m_held | bit : m_held & ~bit;
+    SendMouse(down ? Map[index].down : Map[index].up, Map[index].data);
+}
+
+void GuestInput::Key(const Msg& msg)
+{
+    if (msg.x < 0 || msg.x > 0xFF || msg.y < 0 || msg.y > 0xFF) return;
+    // Виртуальный код одной клавиши может смениться, пока она зажата, поэтому сравнивается скан-код.
+    const auto held = std::find_if(m_heldKeys.begin(), m_heldKeys.end(), [&](const Msg& k)
+                                   { return k.x == msg.x && k.a == msg.a && (msg.x || k.y == msg.y); });
+    if (msg.b)
+    {
+        if (held == m_heldKeys.end()) m_heldKeys.push_back(msg);
+        SendKey(msg, true);
+    }
+    else if (held != m_heldKeys.end())
+    {
+        SendKey(*held, false);
+        m_heldKeys.erase(held);
+    }
+}
+
+void GuestInput::ReleaseAll()
+{
+    for (const Msg& key : m_heldKeys) SendKey(key, false);
+    m_heldKeys.clear();
+    for (uint8_t i = 0; i < 5; ++i)
+        if (m_held & (1u << i)) Button(i, false);
+}

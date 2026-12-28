@@ -1,0 +1,67 @@
+#pragma once
+#include <winsock2.h>
+#include <condition_variable>
+#include <cstdint>
+#include <functional>
+#include <mutex>
+#include <vector>
+
+#include "Crypto.h"
+
+enum class MsgType : uint8_t { Hello = 1, Ping, Enter, Leave, Move, Button, Wheel, Pong, Key, Proxy };
+
+// Сторона, с которой второй компьютер стоит относительно первого.
+enum class Side : uint8_t { Right = 0, Left, Top, Bottom };
+
+struct Msg
+{
+    MsgType type = MsgType::Ping;
+    uint8_t a = 0; // Enter: Side; Button: индекс; Wheel: 1 = горизонтальное; Key: 1 = расширенная
+    uint8_t b = 0; // Button, Key: 1 = нажата
+    uint8_t reserved = 0;
+    int32_t x = 0; // Move: dx; Wheel: delta; Enter/Leave: доля края, 0..EdgeScale; Ping/Pong: время отправки Ping, мкс; Key: скан-код; Proxy: порт
+    int32_t y = 0; // Move: dy; Pong: сколько ответ ждал отправки, мкс; Key: виртуальный код
+};
+static_assert(sizeof(Msg) == 12, "wire format");
+
+constexpr int32_t EdgeScale = 65535;
+
+// Время до второго компьютера и обратно, без ожидания в очереди отправки.
+struct PingStats
+{
+    uint32_t count = 0;
+    uint32_t lastUs = 0, averageUs = 0, maxUs = 0;
+};
+
+enum class LinkResult { HandshakeFailed, WrongCode, Disconnected };
+
+class Link
+{
+public:
+    // Блокирует поток до разрыва связи. Владеет сокетом.
+    LinkResult Run(SOCKET socket, const Key256& master, bool isHost,
+                   const std::function<void()>& onReady, const std::function<void(const Msg&)>& onMessage);
+
+    void Post(const Msg& msg);
+    void Interrupt();
+    // Замеры с прошлого вызова.
+    PingStats TakePing();
+
+private:
+    bool Handshake(const Key256& master, bool isHost, CipherStream& tx, CipherStream& rx, bool& wrongCode);
+    void SendLoop(CipherStream& tx);
+    void RecordPing(uint32_t rttUs);
+    bool SendMessages(CipherStream& tx, const std::vector<Msg>& messages);
+
+    std::mutex m_socketMutex;
+    SOCKET m_socket = INVALID_SOCKET;
+
+    std::mutex m_queueMutex;
+    std::condition_variable m_queueSignal;
+    std::vector<Msg> m_queue;
+    bool m_open = false;
+
+    std::mutex m_pingMutex;
+    uint32_t m_pingCount = 0, m_pingLast = 0, m_pingMax = 0;
+    uint64_t m_pingSum = 0;
+};
