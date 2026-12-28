@@ -21,15 +21,15 @@ Side g_side = Side::Right;
 std::thread g_thread;
 DWORD g_threadId = 0;
 
-// Ниже - только поток хука.
+// Everything below belongs to the hook thread only.
 bool g_remote = false;
 POINT g_park{};
-POINT g_edge{};              // Где курсор стоял до парковки или куда вернулся после неё.
-bool g_parkSettled = false;  // Пришло первое событие, посчитанное уже от точки парковки.
+POINT g_edge{};              // Where the cursor was before parking, or where it returned afterwards.
+bool g_parkSettled = false;  // The first event calculated from the parking point has arrived.
 ULONGLONG g_leftAt = 0;
 int32_t g_edgeRatio = 0;
 HWND g_cover = nullptr;
-std::bitset<256> g_sentKeys;  // Виртуальные коды клавиш, зажатых сейчас на втором компьютере.
+std::bitset<256> g_sentKeys;  // Virtual codes of the keys currently held on the second computer.
 
 bool IsNearer(POINT p, POINT a, POINT b)
 {
@@ -48,7 +48,7 @@ bool AnyButtonDown()
     return false;
 }
 
-// Игра или вьюпорт редактора держит мышь: курсор скрыт или заперт в окне.
+// A game or an editor viewport holds the mouse: the cursor is hidden or locked inside a window.
 bool CursorIsCaptured()
 {
     CURSORINFO info{};
@@ -110,8 +110,8 @@ LRESULT CALLBACK MouseHook(int code, WPARAM wParam, LPARAM lParam)
 
     if (!g_remote)
     {
-        // Windows считает координаты до вызова хука. Событие, посчитанное от точки парковки,
-        // но дошедшее после возврата, отбросило бы курсор обратно в центр экрана.
+        // Windows calculates the coordinates before it calls the hook. An event calculated from the parking point
+        // but delivered after the return would throw the cursor back to the center of the screen.
         if (wParam == WM_MOUSEMOVE && GetTickCount64() - g_leftAt < StaleEventMs && IsNearer(e.pt, g_park, g_edge)) return 1;
 
         POINT cur;
@@ -129,12 +129,12 @@ LRESULT CALLBACK MouseHook(int code, WPARAM wParam, LPARAM lParam)
     {
     case WM_MOUSEMOVE:
     {
-        // Событие съедается, курсор стоит на месте, поэтому разница с ним и есть сдвиг мыши.
+        // The event is swallowed and the cursor stays in place, so the difference from it is the mouse movement.
         POINT cur;
         if ((e.pt.x == g_park.x && e.pt.y == g_park.y) || !GetCursorPos(&cur)) break;
         if (!g_parkSettled)
         {
-            // Та же гонка при уходе: событие посчитано ещё от края экрана.
+            // The same race when leaving: the event was calculated from the screen edge.
             if (IsNearer(e.pt, g_edge, g_park)) cur = g_edge;
             else g_parkSettled = true;
         }
@@ -171,15 +171,15 @@ LRESULT CALLBACK KeyboardHook(int code, WPARAM wParam, LPARAM lParam)
     if (code != HC_ACTION || !g_remote || (e.flags & LLKHF_INJECTED) || e.vkCode > 255)
         return CallNextHookEx(nullptr, code, wParam, lParam);
 
-    // Съеденные нажатия Windows не учитывает. Значит, если клавиша для неё зажата, нажали её ещё до ухода курсора:
-    // отпускание нужно этому компьютеру, а автоповтор не нужен никому.
+    // Windows does not count swallowed presses. So if it sees the key as held, the key was pressed before the cursor left:
+    // this computer needs the release, and nobody needs the auto-repeat.
     const bool down = !(e.flags & LLKHF_UP);
     if (GetAsyncKeyState(static_cast<int>(e.vkCode)) & 0x8000) return down ? 1 : CallNextHookEx(nullptr, code, wParam, lParam);
 
-    // Ненастоящие Ctrl и Shift, которые Windows добавляет к AltGr и цифровому блоку. Второй компьютер добавит свои.
+    // Fake Ctrl and Shift that Windows adds to AltGr and the numeric keypad. The second computer will add its own.
     if (e.scanCode > 0xFF) return 1;
 
-    // RegisterHotKey здесь не сработает: Ctrl и Alt съедены.
+    // RegisterHotKey would not work here: Ctrl and Alt are swallowed.
     if (down && e.vkCode == VK_HOME && (g_sentKeys[VK_LCONTROL] || g_sentKeys[VK_RCONTROL])
         && (g_sentKeys[VK_LMENU] || g_sentKeys[VK_RMENU]))
     {
@@ -190,7 +190,7 @@ LRESULT CALLBACK KeyboardHook(int code, WPARAM wParam, LPARAM lParam)
     g_sentKeys[e.vkCode] = down;
     Msg msg;
     msg.type = MsgType::Key;
-    // У правого Shift хук ставит признак расширенной, хотя такого скан-кода нет.
+    // The hook marks right Shift as extended, although no such scan code exists.
     msg.a = (e.flags & LLKHF_EXTENDED) && e.vkCode != VK_RSHIFT ? 1 : 0;
     msg.b = down ? 1 : 0;
     msg.x = static_cast<int32_t>(e.scanCode);
@@ -199,7 +199,7 @@ LRESULT CALLBACK KeyboardHook(int code, WPARAM wParam, LPARAM lParam)
     return 1;
 }
 
-// Почти прозрачное окно под припаркованным курсором: у него пустой курсор, поэтому стрелки не видно.
+// An almost transparent window under the parked cursor: its cursor is empty, so the arrow is not visible.
 HWND CreateCover()
 {
     static const HCURSOR blank = []

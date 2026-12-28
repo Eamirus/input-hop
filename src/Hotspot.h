@@ -6,20 +6,20 @@
 #include <string>
 #include <thread>
 
-// Своя точка доступа Wi-Fi для второго компьютера, через Wi-Fi Direct.
-// Это не «Мобильный хот-спот» Windows: подключение этого компьютера не затрагивается, а интернет даёт отдельно Proxy.
+// Own Wi-Fi access point for the second computer, through Wi-Fi Direct.
+// This is not the Windows Mobile hotspot: this computer's connection is not affected, and Proxy provides the internet separately.
 class Hotspot
 {
 public:
-    // onChange вызывается из рабочего потока, когда меняется Text().
+    // onChange is called from the worker thread when Text() changes.
     explicit Hotspot(std::function<void()> onChange) : m_onChange(std::move(onChange)) {}
     ~Hotspot();
 
-    // Пустой пароль выключает точку доступа.
+    // An empty password turns the access point off.
     void Set(const std::wstring& password);
     std::wstring Text();
 
-    // Это адрес нашего компьютера в сети точки доступа?
+    // Is this our computer's address on the access point network?
     static bool IsOwnAddress(in_addr address);
 
 private:

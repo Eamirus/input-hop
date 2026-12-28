@@ -9,16 +9,16 @@ using Key256 = std::array<uint8_t, 32>;
 bool RandomBytes(void* out, size_t size);
 bool HmacSha256(const void* key, size_t keySize, const void* data, size_t dataSize, Key256& out);
 
-// 8 символов из алфавита в 32 знака = 40 бит случайности. Перебор сдерживает медленный DeriveMasterKey.
+// 8 characters from a 32-character alphabet = 40 bits of randomness. The slow DeriveMasterKey is what makes brute force expensive.
 std::wstring GeneratePairingCode();
-// Пустая строка, если код введён неверно.
+// Empty string if the code is not valid.
 std::string NormalizePairingCode(const std::wstring& code);
-// Нарочно медленная, доли секунды.
+// Slow on purpose, a fraction of a second.
 bool DeriveMasterKey(const std::string& normalizedCode, Key256& out);
-// Пароль точки доступа. Код связи по нему можно найти только перебором через DeriveMasterKey. Пустая строка при ошибке.
+// Access point password. It reveals the pairing code only through brute force over DeriveMasterKey. Empty string on error.
 std::wstring DeriveWifiPassword(const Key256& master);
 
-// AES-256-GCM в одну сторону. Nonce - счётчик, поэтому ключ обязан быть новым в каждой сессии.
+// AES-256-GCM in one direction. The nonce is a counter, so the key must be new in every session.
 class CipherStream
 {
 public:

@@ -5,15 +5,15 @@
 #include <memory>
 #include <thread>
 
-// HTTP-прокси, через который второй компьютер выходит в интернет, пока подключён к сети Hotspot.
-// Настройки сети этого компьютера не меняет. Передаёт только TCP: голос и игры по UDP через него не идут.
+// HTTP proxy that gives the second computer internet access while it is connected to the Hotspot network.
+// Does not change this computer's network settings. Carries only TCP: voice and games over UDP do not go through it.
 class Proxy
 {
 public:
     static constexpr uint16_t Port = 45872;
 
     ~Proxy();
-    // Слушает только на этом адресе. Повторный вызов открывает порт заново, начатые соединения не рвутся.
+    // Listens only on this address. Calling it again reopens the port; connections already started are not dropped.
     bool Start(in_addr address);
 
 private:

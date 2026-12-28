@@ -4,7 +4,7 @@
 #include <cstddef>
 
 bool SendAll(SOCKET s, const void* data, size_t size);
-// INVALID_SOCKET, если не вышло за timeoutMs или поднят stop.
+// INVALID_SOCKET if it did not connect within timeoutMs or stop was set.
 SOCKET ConnectWithTimeout(const sockaddr* addr, int size, ULONGLONG timeoutMs, const std::atomic<bool>& stop);
-// Ждёт входящее подключение, данные или закрытие.
+// Waits for an incoming connection, data or a close.
 bool WaitReadable(SOCKET s, long ms);

@@ -24,13 +24,13 @@ void SendKey(const Msg& key, bool down)
     in.type = INPUT_KEYBOARD;
     in.ki.dwFlags = (key.a ? KEYEVENTF_EXTENDEDKEY : 0) | (down ? 0 : KEYEVENTF_KEYUP);
     in.ki.wScan = static_cast<WORD>(key.x);
-    // По скан-коду клавиша работает в раскладке этого компьютера. У Pause и NumLock он общий, у части медиаклавиш его нет.
+    // The scan code makes the key follow this computer's layout. Pause and NumLock share one, and some media keys have none.
     if (key.x && key.y != VK_PAUSE && key.y != VK_NUMLOCK) in.ki.dwFlags |= KEYEVENTF_SCANCODE;
     else in.ki.wVk = static_cast<WORD>(key.y);
     SendInput(1, &in, sizeof(in));
 }
 
-// Округление вверх даёт точное попадание в пиксель после обратного пересчёта Windows.
+// Rounding up lands on the exact pixel after Windows converts the value back.
 LONG ToAbsolute(LONG pos, LONG origin, LONG size)
 {
     return static_cast<LONG>((static_cast<long long>(pos - origin) * 65536 + size - 1) / size);
@@ -80,7 +80,7 @@ void GuestInput::PlaceCursor(POINT p)
 
 void GuestInput::Move(int32_t dx, int32_t dy)
 {
-    // После паузы курсор мог сдвинуть тачпад.
+    // A touchpad may have moved the cursor during the pause.
     if (GetTickCount64() - m_lastMove > 100) GetCursorPos(&m_pos);
 
     m_restX += dx * m_speed;
@@ -130,7 +130,7 @@ void GuestInput::Button(uint8_t index, bool down)
 void GuestInput::Key(const Msg& msg)
 {
     if (msg.x < 0 || msg.x > 0xFF || msg.y < 0 || msg.y > 0xFF) return;
-    // Виртуальный код одной клавиши может смениться, пока она зажата, поэтому сравнивается скан-код.
+    // The virtual code of a key can change while it is held, so the scan code is compared.
     const auto held = std::find_if(m_heldKeys.begin(), m_heldKeys.end(), [&](const Msg& k)
                                    { return k.x == msg.x && k.a == msg.a && (msg.x || k.y == msg.y); });
     if (msg.b)

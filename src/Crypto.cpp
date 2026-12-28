@@ -8,7 +8,7 @@ namespace
 {
 constexpr char CodeAlphabet[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 constexpr size_t CodeLength = 8;
-// Столько работы стоит проверка одного кода при переборе. Менять только на обоих компьютерах сразу.
+// Work needed to check one code in a brute-force attack. Change it on both computers at once.
 constexpr ULONGLONG KeyIterations = 1'000'000;
 
 BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO MakeAuthInfo(uint8_t (&nonce)[12], uint8_t* tag, uint64_t counter)

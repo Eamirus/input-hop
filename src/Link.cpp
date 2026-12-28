@@ -18,7 +18,7 @@ constexpr DWORD DeadPeerTimeoutMs = 3500;
 constexpr DWORD MinSendIntervalMs = 4;
 constexpr std::chrono::milliseconds PingInterval{100};
 
-// Переполняется раз в 71 минуту, поэтому годится только для разностей.
+// Wraps around every 71 minutes, so it is only good for differences.
 uint32_t NowUs()
 {
     using namespace std::chrono;
@@ -68,7 +68,7 @@ bool Link::Handshake(const Key256& master, bool isHost, CipherStream& tx, Cipher
     if (!DeriveSessionKey(master, "guest->host", host, guest, guestToHost)) return false;
     if (!tx.Init(isHost ? hostToGuest : guestToHost) || !rx.Init(isHost ? guestToHost : hostToGuest)) return false;
 
-    // Обе стороны доказывают знание кода: чужой Hello не расшифруется.
+    // Both sides prove that they know the code: a Hello made with another code does not decrypt.
     Msg hello;
     hello.type = MsgType::Hello;
     uint8_t frame[FrameSize];
@@ -111,7 +111,7 @@ LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost,
         {
             if (msg.type == MsgType::Ping)
             {
-                // Время получения; SendLoop заменит его на время ожидания.
+                // Time of receipt; SendLoop replaces it with the waiting time.
                 msg.type = MsgType::Pong;
                 msg.y = static_cast<int32_t>(NowUs());
                 Post(msg);
@@ -191,7 +191,7 @@ PingStats Link::TakePing()
     return stats;
 }
 
-// Мышь на 1000-8000 Гц завалила бы Wi-Fi пакетами, поэтому движения за MinSendIntervalMs склеиваются.
+// A 1000-8000 Hz mouse would flood Wi-Fi with packets, so movements within MinSendIntervalMs are merged.
 void Link::SendLoop(CipherStream& tx)
 {
     std::vector<Msg> batch;
@@ -212,7 +212,7 @@ void Link::SendLoop(CipherStream& tx)
             if (msg.type == MsgType::Pong) msg.y = static_cast<int32_t>(NowUs() - static_cast<uint32_t>(msg.y));
             else hasInput = true;
         }
-        // Ping заодно показывает второй стороне, что связь жива.
+        // The Ping also tells the other side that the link is alive.
         if (const auto now = std::chrono::steady_clock::now(); now >= nextPing)
         {
             Msg ping;
@@ -227,7 +227,7 @@ void Link::SendLoop(CipherStream& tx)
             Interrupt();
             return;
         }
-        // Служебные сообщения не должны задерживать движение, которое придёт сразу за ними.
+        // Service messages must not delay the movement that comes right after them.
         if (hasInput) Sleep(MinSendIntervalMs);
     }
 }

@@ -4,7 +4,7 @@
 
 #include "Link.h"
 
-// Второй компьютер: воспроизводит присланный ввод и возвращает мышь, когда курсор уходит обратно за край.
+// Second computer: replays the received input and returns the mouse when the cursor goes back past the edge.
 class GuestInput
 {
 public:

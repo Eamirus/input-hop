@@ -1,11 +1,11 @@
 #pragma once
 #include <string>
 
-// Настройка прокси Windows для текущего пользователя, на втором компьютере.
+// Windows proxy setting for the current user, on the second computer.
 namespace SystemProxy
 {
-// Включает прокси вида 192.168.137.1:45872. Прежние настройки запоминаются в реестре.
+// Turns on a proxy such as 192.168.137.1:45872. The previous settings are kept in the registry.
 void Set(const std::wstring& server);
-// Возвращает запомненное. Ничего не делает, если Set не вызывался, в том числе в прошлый запуск программы.
+// Restores what was saved. Does nothing if Set was never called, including in the previous run of the program.
 void Restore();
 }

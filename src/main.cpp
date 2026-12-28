@@ -41,7 +41,7 @@ struct ControlDef
     const wchar_t* text;
     DWORD style;
     int x, y, w, h;
-    int role; // 0 - всегда, 1 - только компьютер с мышью, 2 - только второй
+    int role; // 0 - always, 1 - only the computer with the mouse, 2 - only the second one
 };
 
 const ControlDef Controls[] = {
@@ -82,7 +82,7 @@ NOTIFYICONDATAW g_tray{};
 UINT g_taskbarCreated;
 Bridge* g_bridge;
 Hotspot* g_hotspot;
-Key256 g_master; // Ключ запущенного g_bridge.
+Key256 g_master; // Key of the running g_bridge.
 bool g_pingAnswered;
 
 HWND Ctl(int id) { return GetDlgItem(g_window, id); }
@@ -159,7 +159,7 @@ void SetAutostart(bool enable)
                     static_cast<DWORD>((cmd.size() + 1) * sizeof(wchar_t)));
 }
 
-// Раньше программа называлась иначе. Один раз переносит оттуда настройки и автозапуск.
+// The program used to have another name. Moves its settings and autostart over once.
 void ImportOldName()
 {
     constexpr wchar_t OldName[] = L"MouseBridge";
@@ -174,7 +174,7 @@ void ImportOldName()
     if (RegDeleteKeyValueW(HKEY_CURRENT_USER, RunKey, OldName) == ERROR_SUCCESS) SetAutostart(true);
 }
 
-// Только адаптеры со шлюзом: так отсеиваются виртуальные сети WSL, Hyper-V и VirtualBox.
+// Only adapters with a gateway: this leaves out the virtual networks of WSL, Hyper-V and VirtualBox.
 std::wstring LocalAddresses()
 {
     std::wstring out;
@@ -384,7 +384,7 @@ void OnCommand(int id)
         UpdateControls();
         break;
     case IdRoleGuest:
-        // Код, созданный здесь, второму компьютеру не подойдёт: нужен код с компьютера с мышью.
+        // A code created here does not fit the second computer: it needs the code from the computer with the mouse.
         SetWindowTextW(Ctl(IdCode), LoadSettings().isHost ? L"" : LoadSettings().code.c_str());
         UpdateControls();
         break;
@@ -459,7 +459,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         else DestroyWindow(hwnd);
         return 0;
     case WM_ENDSESSION:
-        // При выключении Windows окно не уничтожается, а прокси и зажатые клавиши надо вернуть.
+        // When Windows shuts down, the window is not destroyed, but the proxy and the held keys must be restored.
         if (wParam) g_bridge->Stop();
         return 0;
     case WM_DESTROY:
@@ -486,7 +486,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmdLine, int)
     INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&icc);
 
-    // Если прошлый запуск оборвался, прокси мог остаться включённым.
+    // If the previous run was cut off, the proxy may still be on.
     SystemProxy::Restore();
     ImportOldName();
 

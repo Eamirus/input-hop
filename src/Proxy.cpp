@@ -21,7 +21,7 @@ std::atomic<int> g_connections{0};
 struct Request
 {
     std::string method, host, port;
-    std::string forward; // Что отправить серверу сразу после подключения.
+    std::string forward; // What to send to the server right after connecting.
 };
 
 bool SameText(std::string_view a, std::string_view b)
@@ -34,7 +34,7 @@ bool SplitAuthority(std::string_view authority, const char* defaultPort, Request
     if (const size_t at = authority.rfind('@'); at != std::string_view::npos) authority.remove_prefix(at + 1);
     std::string_view port = defaultPort;
     size_t hostEnd = authority.size();
-    const size_t bracket = authority.find(']'); // [адрес IPv6]
+    const size_t bracket = authority.find(']'); // [IPv6 address]
     const size_t colon = authority.find(':', bracket == std::string_view::npos ? 0 : bracket);
     if (colon != std::string_view::npos)
     {
@@ -49,7 +49,7 @@ bool SplitAuthority(std::string_view authority, const char* defaultPort, Request
     return true;
 }
 
-// header заканчивается пустой строкой.
+// header ends with an empty line.
 bool ParseRequest(std::string_view header, Request& out)
 {
     const std::string_view line = header.substr(0, header.find("\r\n"));
@@ -67,7 +67,7 @@ bool ParseRequest(std::string_view header, Request& out)
     std::string path(pathStart == std::string_view::npos ? "/" : rest.substr(pathStart));
     if (path[0] == '?') path.insert(0, "/");
 
-    // Одно соединение - один запрос: следующий может быть уже к другому серверу.
+    // One connection, one request: the next one may be for another server.
     out.forward = out.method + " " + path + std::string(line.substr(last)) + "\r\nConnection: close\r\n";
     for (size_t pos = line.size() + 2; pos < header.size();)
     {
@@ -84,7 +84,7 @@ bool ParseRequest(std::string_view header, Request& out)
     return true;
 }
 
-// Через прокси нельзя попасть к программам самого этого компьютера.
+// The proxy must not give access to programs on this computer itself.
 bool IsThisComputer(SOCKET s)
 {
     sockaddr_storage local{}, peer{};
@@ -119,7 +119,7 @@ SOCKET ConnectTo(const Request& request, const std::atomic<bool>& stop)
     return s;
 }
 
-// Переносит данные в одну сторону, пока from не закроется.
+// Copies data in one direction until from closes.
 void Pump(SOCKET from, SOCKET to, const std::atomic<bool>& stop)
 {
     std::array<char, 32 * 1024> buf;
@@ -130,7 +130,7 @@ void Pump(SOCKET from, SOCKET to, const std::atomic<bool>& stop)
         const int n = recv(from, buf.data(), static_cast<int>(buf.size()), 0);
         if (n < 0 || (n > 0 && !SendAll(to, buf.data(), static_cast<size_t>(n))))
         {
-            // Обрыв: второе направление тоже должно закончиться.
+            // Connection lost: the other direction must end too.
             shutdown(from, SD_BOTH);
             shutdown(to, SD_BOTH);
             return;
@@ -225,7 +225,7 @@ bool Proxy::Start(in_addr address)
                 continue;
             }
             ++g_connections;
-            // Поток сам закончится после m_stop: ждать его нельзя, поиск имени сервера не прервать.
+            // The thread ends by itself after m_stop: it cannot be waited for, because a server name lookup cannot be interrupted.
             std::thread([client, stop = m_stop]
             {
                 Serve(client, *stop);

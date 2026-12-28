@@ -1,7 +1,7 @@
 #pragma once
 #include "Link.h"
 
-// Компьютер с мышью: перехватывает её и клавиатуру и, когда курсор ушёл за край, отправляет ввод второму.
+// Computer with the mouse: captures the mouse and keyboard and sends the input to the second one while the cursor is past the edge.
 namespace HostInput
 {
 bool Start(Link& link, Side side);

@@ -78,7 +78,7 @@ std::wstring LoadText(const wchar_t* name)
     return buf.data();
 }
 
-// Флаги пишутся последними, поэтому их наличие значит, что копия полная.
+// The flags are written last, so their presence means that the copy is complete.
 bool LoadFlags(DWORD& flags)
 {
     DWORD size = sizeof(flags);
@@ -88,7 +88,7 @@ bool LoadFlags(DWORD& flags)
 bool Backup()
 {
     DWORD flags;
-    if (LoadFlags(flags)) return true; // Настоящие настройки уже сохранены, сейчас стоят наши.
+    if (LoadFlags(flags)) return true; // The real settings are already saved, and ours are active now.
     Options current;
     if (!Read(current)) return false;
     return SaveText(L"server", current.server) && SaveText(L"bypass", current.bypass) && SaveText(L"script", current.script)

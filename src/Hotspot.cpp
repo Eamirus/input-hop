@@ -20,7 +20,7 @@ namespace
 constexpr wchar_t NetworkName[] = L"InputHop";
 constexpr std::chrono::seconds CheckInterval{10};
 
-// Подключение держится, пока жив объект WiFiDirectDevice.
+// The connection lasts as long as the WiFiDirectDevice object lives.
 struct Clients
 {
     std::mutex mutex;
@@ -40,7 +40,7 @@ winrt::fire_and_forget Accept(WiFiDirectConnectionRequest request, std::shared_p
     }
     catch (const winrt::hresult_error&)
     {
-        // Второй компьютер передумал или отключился: он попробует снова сам.
+        // The second computer changed its mind or disconnected: it will try again by itself.
     }
 }
 
@@ -55,7 +55,7 @@ public:
 
         const auto advertisement = m_publisher.Advertisement();
         advertisement.IsAutonomousGroupOwnerEnabled(true);
-        const auto legacy = advertisement.LegacySettings(); // Видна как обычная сеть Wi-Fi с паролем.
+        const auto legacy = advertisement.LegacySettings(); // Appears as a normal Wi-Fi network with a password.
         legacy.IsEnabled(true);
         legacy.Ssid(NetworkName);
         winrt::Windows::Security::Credentials::PasswordCredential credential;
@@ -89,7 +89,7 @@ private:
     WiFiDirectAdvertisementPublisher m_publisher;
 };
 
-// Адаптер точки доступа - включённый Wi-Fi без шлюза.
+// The access point adapter is a Wi-Fi adapter that is up and has no gateway.
 std::wstring FindAddress()
 {
     ULONG size = 64 * 1024;
@@ -102,7 +102,7 @@ std::wstring FindAddress()
         for (auto* u = a->FirstUnicastAddress; u; u = u->Next)
         {
             const in_addr& ip = reinterpret_cast<sockaddr_in*>(u->Address.lpSockaddr)->sin_addr;
-            if (ntohl(ip.s_addr) >> 16 == 0xA9FE) continue; // Временный адрес, настоящий ещё не назначен.
+            if (ntohl(ip.s_addr) >> 16 == 0xA9FE) continue; // Temporary address, the real one is not assigned yet.
             wchar_t text[INET_ADDRSTRLEN]{};
             InetNtopW(AF_INET, &ip, text, INET_ADDRSTRLEN);
             return text;
@@ -159,7 +159,7 @@ void Hotspot::ThreadMain()
 {
     winrt::init_apartment();
     std::unique_ptr<AccessPoint> accessPoint;
-    std::wstring password; // С которым работает accessPoint.
+    std::wstring password; // The one accessPoint is running with.
     std::unique_lock lock(m_mutex);
     while (!m_quit)
     {
@@ -169,7 +169,7 @@ void Hotspot::ThreadMain()
         lock.unlock();
         try
         {
-            // Точка доступа могла выключиться сама, например после сна.
+            // The access point may have turned off by itself, for example after sleep.
             if (wanted != password || (accessPoint && !accessPoint->Starting() && !accessPoint->Started())) accessPoint.reset();
             password = wanted;
 
@@ -188,7 +188,7 @@ void Hotspot::ThreadMain()
             }
             else if (accessPoint->Started())
             {
-                // Адрес появляется не сразу после включения.
+                // The address does not appear immediately after the start.
                 const std::wstring address = FindAddress();
                 if (address.empty()) nextCheck = std::chrono::seconds(1);
                 SetText(std::wstring(L"Network: ") + NetworkName + L"   Password: " + wanted

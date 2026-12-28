@@ -45,7 +45,7 @@ inline int32_t EdgeRatio(POINT p, Side side)
     return static_cast<int32_t>(std::clamp<long long>(static_cast<long long>(pos) * EdgeScale / size, 0, EdgeScale));
 }
 
-// Точка чуть внутри края, чтобы дрожание руки не перебросило курсор сразу обратно.
+// A point slightly inside the edge, so that a shaking hand does not throw the cursor right back.
 inline POINT EdgePoint(Side side, int32_t ratio)
 {
     constexpr LONG Inset = 4;
@@ -63,7 +63,7 @@ inline POINT EdgePoint(Side side, int32_t ratio)
     return ClampTo(p, m);
 }
 
-// Курсор в точке from пытается попасть в to: упирается ли он в край side, за которым нет другого монитора.
+// The cursor at from tries to reach to: does it hit the given side, with no other monitor behind it?
 inline bool CrossesEdge(POINT from, POINT to, Side side, LONG cornerGuard)
 {
     const RECT m = MonitorRect(from);

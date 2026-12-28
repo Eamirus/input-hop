@@ -10,23 +10,23 @@
 
 enum class MsgType : uint8_t { Hello = 1, Ping, Enter, Leave, Move, Button, Wheel, Pong, Key, Proxy };
 
-// Сторона, с которой второй компьютер стоит относительно первого.
+// The side of the first computer where the second one stands.
 enum class Side : uint8_t { Right = 0, Left, Top, Bottom };
 
 struct Msg
 {
     MsgType type = MsgType::Ping;
-    uint8_t a = 0; // Enter: Side; Button: индекс; Wheel: 1 = горизонтальное; Key: 1 = расширенная
-    uint8_t b = 0; // Button, Key: 1 = нажата
+    uint8_t a = 0; // Enter: Side; Button: index; Wheel: 1 = horizontal; Key: 1 = extended
+    uint8_t b = 0; // Button, Key: 1 = pressed
     uint8_t reserved = 0;
-    int32_t x = 0; // Move: dx; Wheel: delta; Enter/Leave: доля края, 0..EdgeScale; Ping/Pong: время отправки Ping, мкс; Key: скан-код; Proxy: порт
-    int32_t y = 0; // Move: dy; Pong: сколько ответ ждал отправки, мкс; Key: виртуальный код
+    int32_t x = 0; // Move: dx; Wheel: delta; Enter/Leave: position along the edge, 0..EdgeScale; Ping/Pong: time the Ping was sent, us; Key: scan code; Proxy: port
+    int32_t y = 0; // Move: dy; Pong: how long the reply waited to be sent, us; Key: virtual code
 };
 static_assert(sizeof(Msg) == 12, "wire format");
 
 constexpr int32_t EdgeScale = 65535;
 
-// Время до второго компьютера и обратно, без ожидания в очереди отправки.
+// Time to the second computer and back, without the wait in the send queue.
 struct PingStats
 {
     uint32_t count = 0;
@@ -38,13 +38,13 @@ enum class LinkResult { HandshakeFailed, WrongCode, Disconnected };
 class Link
 {
 public:
-    // Блокирует поток до разрыва связи. Владеет сокетом.
+    // Blocks the thread until the link breaks. Owns the socket.
     LinkResult Run(SOCKET socket, const Key256& master, bool isHost,
                    const std::function<void()>& onReady, const std::function<void(const Msg&)>& onMessage);
 
     void Post(const Msg& msg);
     void Interrupt();
-    // Замеры с прошлого вызова.
+    // Measurements since the previous call.
     PingStats TakePing();
 
 private:
