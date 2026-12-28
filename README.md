@@ -4,6 +4,8 @@
 
 One mouse. One keyboard. Two Windows PCs.
 
+![Animation: the cursor crosses from the first PC to the second, and the keyboard types there](docs/demo.gif)
+
 ## Start (3 minutes)
 
 1. [Download `InputHop.exe`](https://github.com/Eamirus/input-hop/releases/latest/download/InputHop.exe) and run it on both PCs.
@@ -11,6 +13,8 @@ One mouse. One keyboard. Two Windows PCs.
 3. Second PC: choose **This is the second computer**, type the code and address from the first PC, press **Start**.
 
 Now move the cursor past the edge.
+
+![InputHop windows: first PC on the left, second PC on the right](docs/window.png)
 
 **Cursor stuck on the other PC?** Press `Ctrl+Alt+Home`.
 
