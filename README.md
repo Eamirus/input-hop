@@ -64,6 +64,32 @@ The second PC gets internet through a proxy that turns on and off by itself. Bro
 </details>
 
 <details>
+<summary><b>MacBook as the second computer</b></summary>
+
+The mouse and keyboard stay on the Windows PC. You need macOS 13 or newer and the Xcode Command Line Tools (`xcode-select --install`).
+
+1. On the Mac, run `mac/build.sh` and move `mac/build/InputHop.app` to Applications.
+2. Open it, type the code and address from the Windows PC, press **Start**.
+3. Allow InputHop in **System Settings > Privacy & Security > Accessibility**, and allow access to the local network if macOS asks.
+
+| Windows keyboard | Mac |
+|---|---|
+| Win | Command |
+| Alt | Option |
+| Ctrl | Control |
+
+Tick **Use Ctrl as Command** to copy with `Ctrl+C`. Win then becomes Control.
+
+- `Win+L` locks the Windows PC. For `Cmd+L`, use `Ctrl+L` with the option above.
+- The keyboard layout is the Mac's own. The Mac's keypad has no Num Lock: it always types digits.
+- Without a router, the mouse and keyboard work, but the Mac does not get internet from the Windows PC.
+- After a rebuild, macOS may ignore the old permission. Remove InputHop from the Accessibility list and allow it again.
+
+Checks: `cd mac && swift build && .build/debug/InputHopChecks && node test/fake-host.mjs`.
+
+</details>
+
+<details>
 <summary><b>Limits</b></summary>
 
 - No clipboard or sound sharing.
@@ -86,6 +112,7 @@ C++20, plain Win32, no third-party libraries.
 - `Link`: connection over TCP 45871, AES-256-GCM.
 - `Hotspot`, `Proxy`, `SystemProxy`: own Wi-Fi network and shared internet.
 - `Bridge`: connects and reconnects. `main.cpp`: window and tray.
+- `mac/`: the second computer for macOS, in Swift. It speaks the same protocol, so change `Link` and `Crypto` in both places.
 
 </details>
 
