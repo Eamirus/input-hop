@@ -17,6 +17,7 @@ constexpr int HotkeyToggle = 1;
 constexpr LONG CornerGuard = 40;
 constexpr ULONGLONG StaleEventMs = 50;
 
+const WindowsDesktop g_desktop;
 Link* g_link = nullptr;
 Side g_side = Side::Right;
 std::thread g_thread;
@@ -57,7 +58,7 @@ bool CursorIsCaptured()
     if (GetCursorInfo(&info) && info.flags == 0) return true;
 
     RECT clip;
-    const RECT screen = VirtualScreen();
+    const RECT screen = g_desktop.VirtualScreen();
     return GetClipCursor(&clip)
         && (clip.left > screen.left || clip.top > screen.top || clip.right < screen.right || clip.bottom < screen.bottom);
 }
@@ -69,7 +70,7 @@ void EnterRemote(int32_t ratio)
     g_sentKeys.reset();
     g_edgeRatio = ratio;
     GetCursorPos(&g_edge);
-    const RECT m = MonitorRect({0, 0});
+    const RECT m = g_desktop.MonitorRect({0, 0});
     g_park = {(m.left + m.right) / 2, (m.top + m.bottom) / 2};
 
     Msg msg;
@@ -85,7 +86,7 @@ void LeaveRemote(int32_t ratio)
     if (!g_remote) return;
     g_remote = false;
     ShowWindow(g_cover, SW_HIDE);
-    g_edge = EdgePoint(g_side, ratio);
+    g_edge = EdgePoint(g_desktop, g_side, ratio);
     g_leftAt = GetTickCount64();
     SetCursorPos(g_edge.x, g_edge.y);
 }
@@ -116,10 +117,10 @@ LRESULT CALLBACK MouseHook(int code, WPARAM wParam, LPARAM lParam)
         if (wParam == WM_MOUSEMOVE && GetTickCount64() - g_leftAt < StaleEventMs && IsNearer(e.pt, g_park, g_edge)) return 1;
 
         POINT cur;
-        if (wParam == WM_MOUSEMOVE && GetCursorPos(&cur) && CrossesEdge(cur, e.pt, g_side, CornerGuard) && !AnyButtonDown()
-            && !CursorIsCaptured())
+        if (wParam == WM_MOUSEMOVE && GetCursorPos(&cur) && CrossesEdge(g_desktop, cur, e.pt, g_side, CornerGuard)
+            && !AnyButtonDown() && !CursorIsCaptured())
         {
-            EnterRemote(EdgeRatio(e.pt, g_side));
+            EnterRemote(EdgeRatio(g_desktop, e.pt, g_side));
             return 1;
         }
         return CallNextHookEx(nullptr, code, wParam, lParam);

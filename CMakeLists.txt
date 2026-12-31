@@ -21,21 +21,24 @@ if(INPUTHOP_ASAN)
     include(cmake/Asan.cmake)
 endif()
 
-add_executable(InputHop WIN32
-    src/main.cpp src/Bridge.cpp src/Hotspot.cpp
-    src/Net.cpp src/Proxy.cpp src/SystemProxy.cpp src/Link.cpp src/Crypto.cpp src/HostInput.cpp src/GuestInput.cpp res/app.rc)
-
-target_compile_definitions(InputHop PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN
+# Everything except the window, so that the tests can link it.
+add_library(InputHopCore STATIC
+    src/Bridge.cpp src/Crypto.cpp src/Desktop.cpp src/GuestInput.cpp src/HostInput.cpp src/Hotspot.cpp src/Link.cpp
+    src/Net.cpp src/Proxy.cpp src/ProxyRequest.cpp src/SystemProxy.cpp)
+target_include_directories(InputHopCore PUBLIC src)
+target_compile_definitions(InputHopCore PUBLIC UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN
     _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(InputHop PRIVATE
-    ws2_32 wininet iphlpapi bcrypt winmm comctl32 shell32 ole32 user32 gdi32 advapi32 uuid windowsapp)
+target_link_libraries(InputHopCore PUBLIC ws2_32 wininet iphlpapi bcrypt winmm user32 advapi32 windowsapp)
+
+add_executable(InputHop WIN32 src/main.cpp res/app.rc)
+target_link_libraries(InputHop PRIVATE InputHopCore comctl32 shell32 ole32 gdi32 uuid)
 
 if(MSVC)
-    target_compile_options(InputHop PRIVATE /W4 /utf-8)
+    target_compile_options(InputHopCore PUBLIC $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
     set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT InputHop)
     target_link_options(InputHop PRIVATE /MANIFEST:NO)
 else()
-    target_compile_options(InputHop PRIVATE -Wall -Wextra)
+    target_compile_options(InputHopCore PUBLIC -Wall -Wextra)
     target_link_options(InputHop PRIVATE -static -municode -s)
 endif()
 

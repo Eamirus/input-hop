@@ -7,7 +7,14 @@
 
 namespace
 {
-void SendMouse(DWORD flags, DWORD data = 0, LONG x = 0, LONG y = 0)
+// Rounding up lands on the exact pixel after Windows converts the value back.
+LONG ToAbsolute(LONG pos, LONG origin, LONG size)
+{
+    return static_cast<LONG>((static_cast<long long>(pos - origin) * 65536 + size - 1) / size);
+}
+}
+
+void GuestInput::SendMouse(DWORD flags, DWORD data, LONG x, LONG y)
 {
     INPUT in{};
     in.type = INPUT_MOUSE;
@@ -15,10 +22,10 @@ void SendMouse(DWORD flags, DWORD data = 0, LONG x = 0, LONG y = 0)
     in.mi.mouseData = data;
     in.mi.dx = x;
     in.mi.dy = y;
-    SendInput(1, &in, sizeof(in));
+    m_desktop.Send(in);
 }
 
-void SendKey(const Msg& key, bool down)
+void GuestInput::SendKey(const Msg& key, bool down)
 {
     INPUT in{};
     in.type = INPUT_KEYBOARD;
@@ -27,14 +34,7 @@ void SendKey(const Msg& key, bool down)
     // The scan code makes the key follow this computer's layout. Pause and NumLock share one, and some media keys have none.
     if (key.x && key.y != VK_PAUSE && key.y != VK_NUMLOCK) in.ki.dwFlags |= KEYEVENTF_SCANCODE;
     else in.ki.wVk = static_cast<WORD>(key.y);
-    SendInput(1, &in, sizeof(in));
-}
-
-// Rounding up lands on the exact pixel after Windows converts the value back.
-LONG ToAbsolute(LONG pos, LONG origin, LONG size)
-{
-    return static_cast<LONG>((static_cast<long long>(pos - origin) * 65536 + size - 1) / size);
-}
+    m_desktop.Send(in);
 }
 
 void GuestInput::Handle(const Msg& msg)
@@ -46,7 +46,7 @@ void GuestInput::Handle(const Msg& msg)
         m_returnSide = Opposite(static_cast<Side>(msg.a));
         m_inside = true;
         m_restX = m_restY = 0;
-        PlaceCursor(EdgePoint(m_returnSide, msg.x));
+        PlaceCursor(EdgePoint(m_desktop, m_returnSide, msg.x));
         break;
     case MsgType::Leave:
         ReleaseAll();
@@ -71,8 +71,8 @@ void GuestInput::Handle(const Msg& msg)
 void GuestInput::PlaceCursor(POINT p)
 {
     m_pos = p;
-    m_lastMove = GetTickCount64();
-    const RECT v = VirtualScreen();
+    m_lastMove = m_desktop.NowMs();
+    const RECT v = m_desktop.VirtualScreen();
     SendMouse(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK, 0, ToAbsolute(p.x, v.left, v.right - v.left),
               ToAbsolute(p.y, v.top, v.bottom - v.top));
 }
@@ -80,7 +80,7 @@ void GuestInput::PlaceCursor(POINT p)
 void GuestInput::Move(int32_t dx, int32_t dy)
 {
     // A touchpad may have moved the cursor during the pause.
-    if (GetTickCount64() - m_lastMove > 100) GetCursorPos(&m_pos);
+    if (m_desktop.NowMs() - m_lastMove > 100) m_desktop.ReadCursor(m_pos);
 
     m_restX += dx * m_speed;
     m_restY += dy * m_speed;
@@ -95,17 +95,17 @@ void GuestInput::Move(int32_t dx, int32_t dy)
                            : m_returnSide == Side::Top   ? stepY < 0
                                                          : stepY > 0;
 
-    if (towardsHost && !m_held && CrossesEdge(m_pos, to, m_returnSide, INT32_MIN / 2))
+    if (towardsHost && !m_held && CrossesEdge(m_desktop, m_pos, to, m_returnSide, INT32_MIN / 2))
     {
         ReleaseAll();
         m_inside = false;
         Msg leave;
         leave.type = MsgType::Leave;
-        leave.x = EdgeRatio(to, m_returnSide);
-        m_link.Post(leave);
+        leave.x = EdgeRatio(m_desktop, to, m_returnSide);
+        m_post(leave);
         return;
     }
-    if (!MonitorFromPoint(to, MONITOR_DEFAULTTONULL)) to = ClampTo(to, MonitorRect(to));
+    if (!m_desktop.HasMonitor(to)) to = ClampTo(to, m_desktop.MonitorRect(to));
     PlaceCursor(to);
 }
 

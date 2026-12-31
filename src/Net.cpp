@@ -1,6 +1,13 @@
 #include "Net.h"
 
 #include <windows.h>
+#include <cstdint>
+
+bool IsLocalNetwork(in_addr address)
+{
+    const uint32_t ip = ntohl(address.s_addr);
+    return (ip >> 24) == 10 || (ip >> 24) == 127 || (ip >> 20) == 0xAC1 || (ip >> 16) == 0xC0A8 || (ip >> 16) == 0xA9FE;
+}
 
 bool SendAll(SOCKET s, const void* data, size_t size)
 {

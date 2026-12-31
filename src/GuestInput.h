@@ -1,14 +1,20 @@
 #pragma once
 #include <windows.h>
+#include <functional>
 #include <vector>
 
+#include "Desktop.h"
 #include "Link.h"
 
 // Second computer: replays the received input and returns the mouse when the cursor goes back past the edge.
 class GuestInput
 {
 public:
-    GuestInput(Link& link, int speedPercent) : m_link(link), m_speed(speedPercent / 100.0) {}
+    // post sends a message to the computer with the mouse.
+    GuestInput(Desktop& desktop, std::function<void(const Msg&)> post, int speedPercent)
+        : m_desktop(desktop), m_post(std::move(post)), m_speed(speedPercent / 100.0)
+    {
+    }
 
     void Handle(const Msg& msg);
     void ReleaseAll();
@@ -18,8 +24,11 @@ private:
     void Button(uint8_t index, bool down);
     void Key(const Msg& msg);
     void PlaceCursor(POINT p);
+    void SendMouse(DWORD flags, DWORD data = 0, LONG x = 0, LONG y = 0);
+    void SendKey(const Msg& key, bool down);
 
-    Link& m_link;
+    Desktop& m_desktop;
+    std::function<void(const Msg&)> m_post;
     double m_speed;
     double m_restX = 0, m_restY = 0;
     bool m_inside = false;

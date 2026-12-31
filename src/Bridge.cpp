@@ -3,21 +3,13 @@
 #include <ws2tcpip.h>
 #include <windows.h>
 
+#include "Desktop.h"
 #include "GuestInput.h"
 #include "HostInput.h"
 #include "Hotspot.h"
 #include "Net.h"
 #include "Proxy.h"
 #include "SystemProxy.h"
-
-namespace
-{
-bool IsLocalNetwork(const sockaddr_in& addr)
-{
-    const uint32_t ip = ntohl(addr.sin_addr.s_addr);
-    return (ip >> 24) == 10 || (ip >> 24) == 127 || (ip >> 20) == 0xAC1 || (ip >> 16) == 0xC0A8 || (ip >> 16) == 0xA9FE;
-}
-}
 
 void Bridge::Start(const Settings& settings, const Key256& master)
 {
@@ -68,7 +60,7 @@ void Bridge::HostLoop()
         int peerSize = sizeof(peer);
         const SOCKET s = accept(listener, reinterpret_cast<sockaddr*>(&peer), &peerSize);
         if (s == INVALID_SOCKET) continue;
-        if (!IsLocalNetwork(peer))
+        if (!IsLocalNetwork(peer.sin_addr))
         {
             closesocket(s);
             continue;
@@ -136,7 +128,8 @@ void Bridge::GuestLoop()
         int hostSize = sizeof(host);
         const bool hostKnown = getpeername(s, reinterpret_cast<sockaddr*>(&host), &hostSize) == 0;
 
-        GuestInput input(m_link, m_settings.speedPercent);
+        WindowsDesktop desktop;
+        GuestInput input(desktop, [this](const Msg& msg) { m_link.Post(msg); }, m_settings.speedPercent);
         const LinkResult result = m_link.Run(
             s, m_master, false,
             [&]
