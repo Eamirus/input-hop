@@ -69,6 +69,7 @@ inline bool CrossesEdge(POINT from, POINT to, Side side, LONG cornerGuard)
     const RECT m = MonitorRect(from);
     POINT outside = from;
     bool hit = false;
+    // clang-format off
     switch (side)
     {
     case Side::Right:  hit = to.x >= m.right - 1;  outside.x = m.right;    break;
@@ -76,6 +77,7 @@ inline bool CrossesEdge(POINT from, POINT to, Side side, LONG cornerGuard)
     case Side::Top:    hit = to.y <= m.top;        outside.y = m.top - 1;  break;
     case Side::Bottom: hit = to.y >= m.bottom - 1; outside.y = m.bottom;   break;
     }
+    // clang-format on
     if (!hit || MonitorFromPoint(outside, MONITOR_DEFAULTTONULL)) return false;
 
     return IsHorizontal(side) ? to.y >= m.top + cornerGuard && to.y < m.bottom - cornerGuard

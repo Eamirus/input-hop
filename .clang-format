@@ -1,0 +1,40 @@
+# Written for clang-format 23, the one in LLVM_ROOT. Run: cmake --build --preset clang --target format
+BasedOnStyle: LLVM
+ColumnLimit: 130
+IndentWidth: 4
+AccessModifierOffset: -4
+BreakBeforeBraces: Custom
+BraceWrapping: # Allman, except that a short enum stays on one line.
+  AfterCaseLabel: true
+  AfterClass: true
+  AfterControlStatement: Always
+  AfterEnum: false
+  AfterExternBlock: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+  AfterUnion: true
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: true
+  BeforeWhile: true
+PointerAlignment: Left
+BreakTemplateDeclarations: Yes
+
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+
+AlignOperands: AlignAfterOperator
+BreakBeforeBinaryOperators: NonAssignment
+
+AlignTrailingComments:
+  Kind: Leave
+SpacesBeforeTrailingComments: 1
+ReflowComments: Never
+FixNamespaceComments: false
+EmptyLineBeforeAccessModifier: Leave
+
+# The order matters: winsock2.h must come before windows.h.
+SortIncludes: Never

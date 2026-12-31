@@ -19,7 +19,9 @@ struct Msg
     uint8_t a = 0; // Enter: Side; Button: index; Wheel: 1 = horizontal; Key: 1 = extended
     uint8_t b = 0; // Button, Key: 1 = pressed
     uint8_t reserved = 0;
-    int32_t x = 0; // Move: dx; Wheel: delta; Enter/Leave: position along the edge, 0..EdgeScale; Ping/Pong: time the Ping was sent, us; Key: scan code; Proxy: port
+    // Move: dx; Wheel: delta; Enter/Leave: position along the edge, 0..EdgeScale; Ping/Pong: time the Ping was sent, us;
+    // Key: scan code; Proxy: port
+    int32_t x = 0;
     int32_t y = 0; // Move: dy; Pong: how long the reply waited to be sent, us; Key: virtual code
 };
 static_assert(sizeof(Msg) == 12, "wire format");

@@ -112,6 +112,7 @@ void GuestInput::Move(int32_t dx, int32_t dy)
 
 void GuestInput::Button(uint8_t index, bool down)
 {
+    // clang-format off
     static constexpr struct { DWORD down, up, data; } Map[] = {
         {MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, 0},
         {MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, 0},
@@ -119,6 +120,7 @@ void GuestInput::Button(uint8_t index, bool down)
         {MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, XBUTTON1},
         {MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, XBUTTON2},
     };
+    // clang-format on
     if (index >= std::size(Map)) return;
 
     const unsigned bit = 1u << index;

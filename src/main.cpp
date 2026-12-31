@@ -27,12 +27,14 @@ constexpr wchar_t RunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run
 constexpr int ClientWidth = 440, ClientHeight = 464;
 constexpr UINT_PTR PingTimer = 1;
 
+// clang-format off
 enum ControlId
 {
     IdRoleHost = 100, IdRoleGuest, IdCodeLabel, IdCode, IdNewCode, IdSideLabel, IdSide, IdNameLabel, IdNames,
     IdAddressLabel, IdAddress, IdSpeedLabel, IdSpeed, IdSpeedPercent, IdAutostart, IdStart, IdStatus, IdHint,
     IdTrayOpen, IdTrayExit, IdPing, IdHotspot, IdHotspotInfo
 };
+// clang-format on
 
 struct ControlDef
 {
@@ -44,6 +46,7 @@ struct ControlDef
     int role; // 0 - always, 1 - only the computer with the mouse, 2 - only the second one
 };
 
+// clang-format off
 const ControlDef Controls[] = {
     {IdRoleHost, L"BUTTON", L"The mouse is connected to this computer", BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP, 16, 14, 408, 22, 0},
     {IdRoleGuest, L"BUTTON", L"This is the second computer", BS_AUTORADIOBUTTON, 16, 38, 408, 22, 0},
@@ -74,6 +77,7 @@ const ControlDef Controls[] = {
      L"Closing the window leaves the program running in the tray. To exit, right-click its icon.",
      0, 16, 384, 408, 66, 0},
 };
+// clang-format on
 
 HINSTANCE g_instance;
 HWND g_window;

@@ -38,3 +38,5 @@ else()
     target_compile_options(InputHop PRIVATE -Wall -Wextra)
     target_link_options(InputHop PRIVATE -static -municode -s)
 endif()
+
+include(cmake/ClangTools.cmake)
