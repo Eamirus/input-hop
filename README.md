@@ -124,13 +124,14 @@ Settings and the code are stored unencrypted: on Windows in `%LOCALAPPDATA%\Inpu
 <details>
 <summary><b>How the code is organized</b></summary>
 
-Windows: C++20, plain Win32. Mac: Swift. No third-party libraries.
+Windows: C++20, plain Win32. Mac: Swift. No third-party libraries in the apps; the Windows tests use GoogleTest.
 
 - `HostInput`: catches the mouse and keyboard on the first PC.
-- `GuestInput`: replays them on the second PC.
+- `GuestInput`: replays them on the second PC. `Desktop`: what it needs from Windows, so that tests can replace it.
 - `Link`: connection over TCP 45871, AES-256-GCM.
 - `Hotspot`, `Proxy`, `SystemProxy`: own Wi-Fi network and shared internet.
 - `Bridge`: connects and reconnects. `main.cpp`: window and tray.
+- `tests/`: everything that works without a real mouse, keyboard and Wi-Fi.
 - `mac/`: the app for a Mac as the second computer. It speaks the same protocol, so change `Link` and `Crypto` in both places.
 
 </details>
@@ -145,6 +146,36 @@ cmake --build build --config Release
 ```
 
 The exe is in `build\Release`. For Visual Studio 2026, use the CMake that comes with it.
+
+<details>
+<summary><b>Tests, clang, clang-format and clang-tidy</b></summary>
+
+Run these in a Developer PowerShell for Visual Studio (x64). The first run downloads GoogleTest.
+
+```powershell
+cmake --preset msvc
+cmake --build --preset msvc
+ctest --preset msvc
+```
+
+For clang, unpack [LLVM](https://github.com/llvm/llvm-project/releases) 23 or newer and set `LLVM_ROOT` to its folder. The clang inside Visual Studio is older and is refused. Clang still needs Visual Studio for the C++ library and the Windows SDK.
+
+| Preset | What it does |
+|---|---|
+| `msvc` | the same compiler as the released exe |
+| `clang` | a second compiler finds other mistakes |
+| `clang-asan` | the tests also catch memory errors |
+
+Before a commit:
+
+```powershell
+cmake --build --preset clang --target format
+cmake --build --preset clang --target tidy
+```
+
+To keep the reformatting commit out of `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
+</details>
 
 **Mac.** Run `mac/build.sh`. To run the checks, you also need Node.js:
 

@@ -90,6 +90,8 @@ protected:
     {
         const SOCKET s = Connect(Proxy::Port, OwnAddress());
         EXPECT_NE(s, INVALID_SOCKET);
+        constexpr DWORD TimeoutMs = 3000; // An open tunnel would stay silent forever.
+        setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&TimeoutMs), sizeof(TimeoutMs));
         EXPECT_TRUE(SendAll(s, request.data(), request.size()));
         std::string answer;
         char buf[512];

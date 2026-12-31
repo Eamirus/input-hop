@@ -241,6 +241,7 @@ TEST_F(GuestInputTest, ReleasesEverythingOnLeave)
     Enter();
     Key(0x38, VK_LMENU, true);
     Key(0x1E, 'A', true);
+    Key(0x1E, 'A', true); // Auto-repeat: still one key to release.
     Button(0, true);
     desktop.Take();
     input.Handle(Message(MsgType::Leave));
