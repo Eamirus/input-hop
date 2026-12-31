@@ -34,8 +34,8 @@ winrt::fire_and_forget Accept(WiFiDirectConnectionRequest request, std::shared_p
         const WiFiDirectDevice device = co_await WiFiDirectDevice::FromIdAsync(request.DeviceInformation().Id());
         if (!device) co_return;
         std::lock_guard lock(clients->mutex);
-        std::erase_if(clients->devices, [](const WiFiDirectDevice& d)
-                      { return d.ConnectionStatus() == WiFiDirectConnectionStatus::Disconnected; });
+        std::erase_if(clients->devices,
+                      [](const WiFiDirectDevice& d) { return d.ConnectionStatus() == WiFiDirectConnectionStatus::Disconnected; });
         clients->devices.push_back(device);
     }
     catch (const winrt::hresult_error&)
@@ -84,7 +84,8 @@ public:
 
 private:
     std::shared_ptr<Clients> m_clients = std::make_shared<Clients>();
-    std::shared_ptr<std::atomic<WiFiDirectError>> m_error = std::make_shared<std::atomic<WiFiDirectError>>(WiFiDirectError::Success);
+    std::shared_ptr<std::atomic<WiFiDirectError>> m_error =
+        std::make_shared<std::atomic<WiFiDirectError>>(WiFiDirectError::Success);
     WiFiDirectConnectionListener m_listener;
     WiFiDirectAdvertisementPublisher m_publisher;
 };
@@ -183,7 +184,8 @@ void Hotspot::ThreadMain()
                 accessPoint = std::make_unique<AccessPoint>(wanted);
                 for (int i = 0; accessPoint->Starting() && i < 40; ++i) Sleep(100);
                 if (accessPoint->Started()) nextCheck = std::chrono::seconds(1);
-                else if (accessPoint->Error() == WiFiDirectError::RadioNotAvailable) SetText(L"Wi-Fi is off, or this computer has no Wi-Fi adapter.");
+                else if (accessPoint->Error() == WiFiDirectError::RadioNotAvailable)
+                    SetText(L"Wi-Fi is off, or this computer has no Wi-Fi adapter.");
                 else SetText(L"Windows did not allow the access point to start. Trying again...");
             }
             else if (accessPoint->Started())

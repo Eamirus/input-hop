@@ -64,8 +64,7 @@ void GuestInput::Handle(const Msg& msg)
     case MsgType::Key:
         if (m_inside) Key(msg);
         break;
-    default:
-        break;
+    default: break;
     }
 }
 
@@ -74,8 +73,8 @@ void GuestInput::PlaceCursor(POINT p)
     m_pos = p;
     m_lastMove = GetTickCount64();
     const RECT v = VirtualScreen();
-    SendMouse(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK, 0,
-              ToAbsolute(p.x, v.left, v.right - v.left), ToAbsolute(p.y, v.top, v.bottom - v.top));
+    SendMouse(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK, 0, ToAbsolute(p.x, v.left, v.right - v.left),
+              ToAbsolute(p.y, v.top, v.bottom - v.top));
 }
 
 void GuestInput::Move(int32_t dx, int32_t dy)
@@ -91,10 +90,10 @@ void GuestInput::Move(int32_t dx, int32_t dy)
     if (!stepX && !stepY) return;
 
     POINT to{m_pos.x + stepX, m_pos.y + stepY};
-    const bool towardsHost = m_returnSide == Side::Left ? stepX < 0
-        : m_returnSide == Side::Right ? stepX > 0
-        : m_returnSide == Side::Top ? stepY < 0
-        : stepY > 0;
+    const bool towardsHost = m_returnSide == Side::Left  ? stepX < 0
+                           : m_returnSide == Side::Right ? stepX > 0
+                           : m_returnSide == Side::Top   ? stepY < 0
+                                                         : stepY > 0;
 
     if (towardsHost && !m_held && CrossesEdge(m_pos, to, m_returnSide, INT32_MIN / 2))
     {
@@ -133,8 +132,8 @@ void GuestInput::Key(const Msg& msg)
 {
     if (msg.x < 0 || msg.x > 0xFF || msg.y < 0 || msg.y > 0xFF) return;
     // The virtual code of a key can change while it is held, so the scan code is compared.
-    const auto held = std::find_if(m_heldKeys.begin(), m_heldKeys.end(), [&](const Msg& k)
-                                   { return k.x == msg.x && k.a == msg.a && (msg.x || k.y == msg.y); });
+    const auto held = std::find_if(m_heldKeys.begin(), m_heldKeys.end(),
+                                   [&](const Msg& k) { return k.x == msg.x && k.a == msg.a && (msg.x || k.y == msg.y); });
     if (msg.b)
     {
         if (held == m_heldKeys.end()) m_heldKeys.push_back(msg);

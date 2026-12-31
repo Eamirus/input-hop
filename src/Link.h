@@ -41,8 +41,8 @@ class Link
 {
 public:
     // Blocks the thread until the link breaks. Owns the socket.
-    LinkResult Run(SOCKET socket, const Key256& master, bool isHost,
-                   const std::function<void()>& onReady, const std::function<void(const Msg&)>& onMessage);
+    LinkResult Run(SOCKET socket, const Key256& master, bool isHost, const std::function<void()>& onReady,
+                   const std::function<void(const Msg&)>& onMessage);
 
     void Post(const Msg& msg);
     void Interrupt();

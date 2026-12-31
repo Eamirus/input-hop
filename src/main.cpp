@@ -243,8 +243,9 @@ void ShowPing()
         const uint32_t tenths = (us + 50) / 100;
         return std::to_wstring(tenths / 10) + L"." + std::to_wstring(tenths % 10);
     };
-    SetWindowTextW(Ctl(IdPing), (L"Ping: " + ms(p.lastUs) + L" ms. Last second: average " + ms(p.averageUs)
-                                 + L", maximum " + ms(p.maxUs)).c_str());
+    SetWindowTextW(
+        Ctl(IdPing),
+        (L"Ping: " + ms(p.lastUs) + L" ms. Last second: average " + ms(p.averageUs) + L", maximum " + ms(p.maxUs)).c_str());
 }
 
 void ShowStatus(Status s)
@@ -287,8 +288,8 @@ void UpdateControls()
     for (const auto& c : Controls)
     {
         if (c.role) ShowWindow(Ctl(c.id), (c.role == 1) == host ? SW_SHOW : SW_HIDE);
-        if (c.id != IdStart && c.id != IdAutostart && c.id != IdStatus && c.id != IdPing && c.id != IdHint
-            && c.id != IdNames && c.id != IdHotspot && c.id != IdHotspotInfo)
+        if (c.id != IdStart && c.id != IdAutostart && c.id != IdStatus && c.id != IdPing && c.id != IdHint && c.id != IdNames
+            && c.id != IdHotspot && c.id != IdHotspotInfo)
             EnableWindow(Ctl(c.id), !running);
     }
     SendMessageW(Ctl(IdCode), EM_SETREADONLY, host, 0);
@@ -392,12 +393,8 @@ void OnCommand(int id)
         SetWindowTextW(Ctl(IdCode), LoadSettings().isHost ? L"" : LoadSettings().code.c_str());
         UpdateControls();
         break;
-    case IdNewCode:
-        SetWindowTextW(Ctl(IdCode), GeneratePairingCode().c_str());
-        break;
-    case IdAutostart:
-        SetAutostart(Button_GetCheck(Ctl(IdAutostart)) == BST_CHECKED);
-        break;
+    case IdNewCode: SetWindowTextW(Ctl(IdCode), GeneratePairingCode().c_str()); break;
+    case IdAutostart: SetAutostart(Button_GetCheck(Ctl(IdAutostart)) == BST_CHECKED); break;
     case IdHotspot:
     {
         Settings s = LoadSettings();
@@ -435,12 +432,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_COMMAND:
         if (HIWORD(wParam) == BN_CLICKED) OnCommand(LOWORD(wParam));
         return 0;
-    case WM_APP_STATUS:
-        ShowStatus(static_cast<Status>(wParam));
-        return 0;
-    case WM_APP_HOTSPOT:
-        SetWindowTextW(Ctl(IdHotspotInfo), g_hotspot->Text().c_str());
-        return 0;
+    case WM_APP_STATUS: ShowStatus(static_cast<Status>(wParam)); return 0;
+    case WM_APP_HOTSPOT: SetWindowTextW(Ctl(IdHotspotInfo), g_hotspot->Text().c_str()); return 0;
     case WM_TIMER:
         if (wParam == PingTimer) ShowPing();
         return 0;
@@ -512,8 +505,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmdLine, int)
     RegisterClassExW(&wc);
 
     constexpr DWORD Style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
-    g_window = CreateWindowExW(WS_EX_CONTROLPARENT, WindowClass, AppName, Style, CW_USEDEFAULT, CW_USEDEFAULT, 100, 100,
-                               nullptr, nullptr, instance, nullptr);
+    g_window = CreateWindowExW(WS_EX_CONTROLPARENT, WindowClass, AppName, Style, CW_USEDEFAULT, CW_USEDEFAULT, 100, 100, nullptr,
+                               nullptr, instance, nullptr);
     if (!g_window) return 1;
 
     AddTrayIcon();

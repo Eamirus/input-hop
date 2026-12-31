@@ -79,8 +79,8 @@ bool Link::Handshake(const Key256& master, bool isHost, CipherStream& tx, Cipher
     return !wrongCode;
 }
 
-LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost,
-                     const std::function<void()>& onReady, const std::function<void(const Msg&)>& onMessage)
+LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost, const std::function<void()>& onReady,
+                     const std::function<void(const Msg&)>& onMessage)
 {
     const BOOL noDelay = TRUE;
     setsockopt(socket, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&noDelay), sizeof(noDelay));

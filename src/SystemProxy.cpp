@@ -66,7 +66,8 @@ bool Apply(Options options)
 bool SaveText(const wchar_t* name, const std::wstring& text)
 {
     return RegSetKeyValueW(HKEY_CURRENT_USER, BackupKey, name, REG_SZ, text.c_str(),
-                           static_cast<DWORD>((text.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS;
+                           static_cast<DWORD>((text.size() + 1) * sizeof(wchar_t)))
+        == ERROR_SUCCESS;
 }
 
 std::wstring LoadText(const wchar_t* name)
@@ -92,7 +93,8 @@ bool Backup()
     Options current;
     if (!Read(current)) return false;
     return SaveText(L"server", current.server) && SaveText(L"bypass", current.bypass) && SaveText(L"script", current.script)
-        && RegSetKeyValueW(HKEY_CURRENT_USER, BackupKey, L"flags", REG_DWORD, &current.flags, sizeof(current.flags)) == ERROR_SUCCESS;
+        && RegSetKeyValueW(HKEY_CURRENT_USER, BackupKey, L"flags", REG_DWORD, &current.flags, sizeof(current.flags))
+               == ERROR_SUCCESS;
 }
 }
 

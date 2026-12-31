@@ -28,21 +28,19 @@ BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO MakeAuthInfo(uint8_t (&nonce)[12], uint8_t
 
 bool RandomBytes(void* out, size_t size)
 {
-    return BCRYPT_SUCCESS(BCryptGenRandom(nullptr, static_cast<PUCHAR>(out), static_cast<ULONG>(size),
-                                          BCRYPT_USE_SYSTEM_PREFERRED_RNG));
+    return BCRYPT_SUCCESS(
+        BCryptGenRandom(nullptr, static_cast<PUCHAR>(out), static_cast<ULONG>(size), BCRYPT_USE_SYSTEM_PREFERRED_RNG));
 }
 
 bool HmacSha256(const void* key, size_t keySize, const void* data, size_t dataSize, Key256& out)
 {
     BCRYPT_ALG_HANDLE alg = nullptr;
     BCRYPT_HASH_HANDLE hash = nullptr;
-    bool ok = BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr,
-                                                         BCRYPT_ALG_HANDLE_HMAC_FLAG))
-        && BCRYPT_SUCCESS(BCryptCreateHash(alg, &hash, nullptr, 0,
-                                           static_cast<PUCHAR>(const_cast<void*>(key)), static_cast<ULONG>(keySize), 0))
-        && BCRYPT_SUCCESS(BCryptHashData(hash, static_cast<PUCHAR>(const_cast<void*>(data)),
-                                         static_cast<ULONG>(dataSize), 0))
-        && BCRYPT_SUCCESS(BCryptFinishHash(hash, out.data(), static_cast<ULONG>(out.size()), 0));
+    bool ok = BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, BCRYPT_ALG_HANDLE_HMAC_FLAG))
+           && BCRYPT_SUCCESS(BCryptCreateHash(alg, &hash, nullptr, 0, static_cast<PUCHAR>(const_cast<void*>(key)),
+                                              static_cast<ULONG>(keySize), 0))
+           && BCRYPT_SUCCESS(BCryptHashData(hash, static_cast<PUCHAR>(const_cast<void*>(data)), static_cast<ULONG>(dataSize), 0))
+           && BCRYPT_SUCCESS(BCryptFinishHash(hash, out.data(), static_cast<ULONG>(out.size()), 0));
     if (hash) BCryptDestroyHash(hash);
     if (alg) BCryptCloseAlgorithmProvider(alg, 0);
     return ok;
@@ -80,8 +78,8 @@ bool DeriveMasterKey(const std::string& normalizedCode, Key256& out)
     static constexpr char Salt[] = "InputHop/2 master";
     if (normalizedCode.empty()) return false;
     BCRYPT_ALG_HANDLE alg = nullptr;
-    const bool ok = BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr,
-                                                               BCRYPT_ALG_HANDLE_HMAC_FLAG))
+    const bool ok =
+        BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, BCRYPT_ALG_HANDLE_HMAC_FLAG))
         && BCRYPT_SUCCESS(BCryptDeriveKeyPBKDF2(alg, reinterpret_cast<PUCHAR>(const_cast<char*>(normalizedCode.data())),
                                                 static_cast<ULONG>(normalizedCode.size()),
                                                 reinterpret_cast<PUCHAR>(const_cast<char*>(Salt)), sizeof(Salt) - 1,
@@ -112,8 +110,8 @@ bool CipherStream::Init(const Key256& key)
         && BCRYPT_SUCCESS(BCryptSetProperty(m_alg, BCRYPT_CHAINING_MODE,
                                             reinterpret_cast<PUCHAR>(const_cast<wchar_t*>(BCRYPT_CHAIN_MODE_GCM)),
                                             sizeof(BCRYPT_CHAIN_MODE_GCM), 0))
-        && BCRYPT_SUCCESS(BCryptGenerateSymmetricKey(m_alg, &m_key, nullptr, 0,
-                                                     const_cast<PUCHAR>(key.data()), static_cast<ULONG>(key.size()), 0));
+        && BCRYPT_SUCCESS(BCryptGenerateSymmetricKey(m_alg, &m_key, nullptr, 0, const_cast<PUCHAR>(key.data()),
+                                                     static_cast<ULONG>(key.size()), 0));
 }
 
 bool CipherStream::Seal(const uint8_t* plain, size_t size, uint8_t* out)
@@ -121,8 +119,8 @@ bool CipherStream::Seal(const uint8_t* plain, size_t size, uint8_t* out)
     uint8_t nonce[12];
     auto info = MakeAuthInfo(nonce, out + size, m_counter++);
     ULONG written = 0;
-    return BCRYPT_SUCCESS(BCryptEncrypt(m_key, const_cast<PUCHAR>(plain), static_cast<ULONG>(size), &info,
-                                        nullptr, 0, out, static_cast<ULONG>(size), &written, 0));
+    return BCRYPT_SUCCESS(BCryptEncrypt(m_key, const_cast<PUCHAR>(plain), static_cast<ULONG>(size), &info, nullptr, 0, out,
+                                        static_cast<ULONG>(size), &written, 0));
 }
 
 bool CipherStream::Open(const uint8_t* in, size_t plainSize, uint8_t* out)
@@ -130,6 +128,6 @@ bool CipherStream::Open(const uint8_t* in, size_t plainSize, uint8_t* out)
     uint8_t nonce[12];
     auto info = MakeAuthInfo(nonce, const_cast<uint8_t*>(in) + plainSize, m_counter++);
     ULONG written = 0;
-    return BCRYPT_SUCCESS(BCryptDecrypt(m_key, const_cast<PUCHAR>(in), static_cast<ULONG>(plainSize), &info,
-                                        nullptr, 0, out, static_cast<ULONG>(plainSize), &written, 0));
+    return BCRYPT_SUCCESS(BCryptDecrypt(m_key, const_cast<PUCHAR>(in), static_cast<ULONG>(plainSize), &info, nullptr, 0, out,
+                                        static_cast<ULONG>(plainSize), &written, 0));
 }

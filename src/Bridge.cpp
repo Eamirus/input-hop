@@ -76,11 +76,12 @@ void Bridge::HostLoop()
 
         sockaddr_in local{};
         int localSize = sizeof(local);
-        const bool viaHotspot = getsockname(s, reinterpret_cast<sockaddr*>(&local), &localSize) == 0
-            && Hotspot::IsOwnAddress(local.sin_addr);
+        const bool viaHotspot =
+            getsockname(s, reinterpret_cast<sockaddr*>(&local), &localSize) == 0 && Hotspot::IsOwnAddress(local.sin_addr);
 
         bool hookOk = true;
-        const LinkResult result = m_link.Run(s, m_master, true,
+        const LinkResult result = m_link.Run(
+            s, m_master, true,
             [&]
             {
                 hookOk = HostInput::Start(m_link, m_settings.side);
@@ -136,7 +137,8 @@ void Bridge::GuestLoop()
         const bool hostKnown = getpeername(s, reinterpret_cast<sockaddr*>(&host), &hostSize) == 0;
 
         GuestInput input(m_link, m_settings.speedPercent);
-        const LinkResult result = m_link.Run(s, m_master, false,
+        const LinkResult result = m_link.Run(
+            s, m_master, false,
             [&]
             {
                 m_onStatus(Status::Connected);
@@ -152,9 +154,9 @@ void Bridge::GuestLoop()
         input.ReleaseAll();
         SystemProxy::Restore();
         if (m_stop) break;
-        m_onStatus(result == LinkResult::WrongCode ? Status::WrongCode
-            : result == LinkResult::Disconnected ? Status::Connecting
-            : Status::Unreachable);
+        m_onStatus(result == LinkResult::WrongCode      ? Status::WrongCode
+                   : result == LinkResult::Disconnected ? Status::Connecting
+                                                        : Status::Unreachable);
         Pause(1500);
     }
 }

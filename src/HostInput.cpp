@@ -115,8 +115,8 @@ LRESULT CALLBACK MouseHook(int code, WPARAM wParam, LPARAM lParam)
         if (wParam == WM_MOUSEMOVE && GetTickCount64() - g_leftAt < StaleEventMs && IsNearer(e.pt, g_park, g_edge)) return 1;
 
         POINT cur;
-        if (wParam == WM_MOUSEMOVE && GetCursorPos(&cur) && CrossesEdge(cur, e.pt, g_side, CornerGuard)
-            && !AnyButtonDown() && !CursorIsCaptured())
+        if (wParam == WM_MOUSEMOVE && GetCursorPos(&cur) && CrossesEdge(cur, e.pt, g_side, CornerGuard) && !AnyButtonDown()
+            && !CursorIsCaptured())
         {
             EnterRemote(EdgeRatio(e.pt, g_side));
             return 1;
@@ -151,9 +151,7 @@ LRESULT CALLBACK MouseHook(int code, WPARAM wParam, LPARAM lParam)
     case WM_MBUTTONDOWN: PostButton(2, true); break;
     case WM_MBUTTONUP: PostButton(2, false); break;
     case WM_XBUTTONDOWN:
-    case WM_XBUTTONUP:
-        PostButton(HIWORD(e.mouseData) == XBUTTON2 ? 4 : 3, wParam == WM_XBUTTONDOWN);
-        break;
+    case WM_XBUTTONUP: PostButton(HIWORD(e.mouseData) == XBUTTON2 ? 4 : 3, wParam == WM_XBUTTONDOWN); break;
     case WM_MOUSEWHEEL:
     case WM_MOUSEHWHEEL:
         msg.type = MsgType::Wheel;
@@ -216,8 +214,8 @@ HWND CreateCover()
     wc.lpszClassName = L"InputHopCover";
     RegisterClassW(&wc);
 
-    HWND hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                                wc.lpszClassName, L"", WS_POPUP, 0, 0, 100, 100, nullptr, nullptr, wc.hInstance, nullptr);
+    HWND hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"",
+                                WS_POPUP, 0, 0, 100, 100, nullptr, nullptr, wc.hInstance, nullptr);
     if (hwnd) SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA);
     return hwnd;
 }
@@ -298,7 +296,4 @@ void HostInput::Stop()
     g_thread.join();
 }
 
-void HostInput::OnGuestLeave(int32_t ratio)
-{
-    PostThreadMessageW(g_threadId, MsgLeave, 0, ratio);
-}
+void HostInput::OnGuestLeave(int32_t ratio) { PostThreadMessageW(g_threadId, MsgLeave, 0, ratio); }

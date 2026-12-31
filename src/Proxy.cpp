@@ -95,7 +95,8 @@ bool IsThisComputer(SOCKET s)
     if (local.ss_family == AF_INET)
         return reinterpret_cast<sockaddr_in&>(local).sin_addr.s_addr == reinterpret_cast<sockaddr_in&>(peer).sin_addr.s_addr;
     return std::memcmp(&reinterpret_cast<sockaddr_in6&>(local).sin6_addr, &reinterpret_cast<sockaddr_in6&>(peer).sin6_addr,
-                       sizeof(in6_addr)) == 0;
+                       sizeof(in6_addr))
+        == 0;
 }
 
 SOCKET ConnectTo(const Request& request, const std::atomic<bool>& stop)
@@ -164,8 +165,7 @@ void Serve(SOCKET client, const std::atomic<bool>& stop)
     if (!ParseRequest(std::string_view(received).substr(0, headerEnd), request))
         return reply("HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
     const SOCKET server = ConnectTo(request, stop);
-    if (server == INVALID_SOCKET)
-        return reply("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+    if (server == INVALID_SOCKET) return reply("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
 
     const BOOL noDelay = TRUE;
     setsockopt(server, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&noDelay), sizeof(noDelay));
@@ -212,28 +212,31 @@ bool Proxy::Start(in_addr address)
         return false;
     }
 
-    m_thread = std::thread([this, listener]
-    {
-        while (!m_stopListening)
+    m_thread = std::thread(
+        [this, listener]
         {
-            if (!WaitReadable(listener, 200)) continue;
-            const SOCKET client = accept(listener, nullptr, nullptr);
-            if (client == INVALID_SOCKET) continue;
-            if (g_connections >= MaxConnections)
+            while (!m_stopListening)
             {
-                closesocket(client);
-                continue;
+                if (!WaitReadable(listener, 200)) continue;
+                const SOCKET client = accept(listener, nullptr, nullptr);
+                if (client == INVALID_SOCKET) continue;
+                if (g_connections >= MaxConnections)
+                {
+                    closesocket(client);
+                    continue;
+                }
+                ++g_connections;
+                // The thread ends by itself after m_stop: it cannot be waited for, because a server name lookup cannot be interrupted.
+                std::thread(
+                    [client, stop = m_stop]
+                    {
+                        Serve(client, *stop);
+                        closesocket(client);
+                        --g_connections;
+                    })
+                    .detach();
             }
-            ++g_connections;
-            // The thread ends by itself after m_stop: it cannot be waited for, because a server name lookup cannot be interrupted.
-            std::thread([client, stop = m_stop]
-            {
-                Serve(client, *stop);
-                closesocket(client);
-                --g_connections;
-            }).detach();
-        }
-        closesocket(listener);
-    });
+            closesocket(listener);
+        });
     return true;
 }
