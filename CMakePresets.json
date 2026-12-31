@@ -1,0 +1,44 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "architecture": { "value": "x64", "strategy": "external" },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "msvc",
+      "displayName": "MSVC",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_CXX_COMPILER": "cl.exe" }
+    },
+    {
+      "name": "clang",
+      "displayName": "clang-cl from LLVM_ROOT",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_CXX_COMPILER": "$env{LLVM_ROOT}/bin/clang-cl.exe" }
+    },
+    {
+      "name": "clang-asan",
+      "displayName": "clang-cl from LLVM_ROOT with AddressSanitizer",
+      "inherits": "clang",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "INPUTHOP_ASAN": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "msvc", "configurePreset": "msvc" },
+    { "name": "clang", "configurePreset": "clang" },
+    { "name": "clang-asan", "configurePreset": "clang-asan" }
+  ]
+}

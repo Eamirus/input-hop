@@ -1,9 +1,25 @@
 cmake_minimum_required(VERSION 3.20)
+
+if(IS_ABSOLUTE "${CMAKE_CXX_COMPILER}" AND NOT EXISTS "${CMAKE_CXX_COMPILER}")
+    message(FATAL_ERROR "No compiler at ${CMAKE_CXX_COMPILER}. Set LLVM_ROOT to the folder with LLVM 23 or newer.")
+endif()
+
 project(InputHop LANGUAGES CXX RC)
+
+# The clang that comes with Visual Studio is older and is easy to pick up by accident.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 23)
+    message(FATAL_ERROR "Clang 23 or newer is needed, this is ${CMAKE_CXX_COMPILER_VERSION}: ${CMAKE_CXX_COMPILER}")
+endif()
+
+option(INPUTHOP_ASAN "Build with AddressSanitizer (clang only)" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+if(INPUTHOP_ASAN)
+    include(cmake/Asan.cmake)
+endif()
 
 add_executable(InputHop WIN32
     src/main.cpp src/Bridge.cpp src/Hotspot.cpp
