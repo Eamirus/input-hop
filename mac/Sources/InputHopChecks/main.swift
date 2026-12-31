@@ -73,6 +73,7 @@ func guest(ctrlAsCommand: Bool = false, speed: Int = 100) -> GuestInput {
 
 check("code is normalized", Pairing.normalize(" abcd-efgh-jklm-np "), "ABCDEFGHJKLMNP")
 check("bad code is refused", Pairing.normalize("ABCD-EFGH-JKLM-N0"), nil)
+check("code of the old length is refused", Pairing.normalize("ABCD-EFGH"), nil)
 
 var input = guest()
 input.handle(Msg(.move, x: 5))

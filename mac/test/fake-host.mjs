@@ -38,9 +38,9 @@ async function serve(socket, master) {
   };
 
   const mine = randomBytes(16);
-  socket.write(Buffer.concat([Buffer.from('MBR1'), mine]));
+  socket.write(Buffer.concat([Buffer.from('MBR2'), mine]));
   const greeting = await read(20);
-  if (greeting?.subarray(0, 4).toString() !== 'MBR1') throw new Error('bad greeting');
+  if (greeting?.subarray(0, 4).toString() !== 'MBR2') throw new Error('bad greeting');
   const key = (label) => createHmac('sha256', master).update(label).update(mine).update(greeting.subarray(4)).digest();
   const txKey = key('host->guest'), rxKey = key('guest->host');
   let txCounter = 0n, rxCounter = 0n;
@@ -78,6 +78,14 @@ const accept = async () => {
 let failed = false;
 const check = (name, ok) => { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); };
 const timeout = setTimeout(() => { console.log('FAIL timeout\n' + output); guest.kill(); process.exit(1); }, 40_000);
+
+// 0. InputHop 1.0.0 on the computer with the mouse.
+const old = await accept();
+old.on('error', () => {});
+old.write(Buffer.concat([Buffer.from('MBR1'), randomBytes(16)]));
+await sleep(300);
+check('another version is reported', output.includes('status wrongVersion'));
+old.destroy();
 
 // 1. Another code.
 await serve(await accept(), masterFor('ZZZZZZZZZZZZZZ')).then(() => check('wrong code is refused', false), () => {});

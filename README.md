@@ -64,7 +64,9 @@ InputHop stays in the menu bar and reconnects by itself. It can also start at lo
 <details>
 <summary><b>It does not connect</b></summary>
 
-**"The codes on the two computers do not match"**: type the code again. On two Windows PCs, use the same InputHop version.
+**"The codes on the two computers do not match"**: type the code again.
+
+**"Different InputHop versions"**: install the same version on both computers, the Mac too. InputHop 1.0.0 does not know this message: it shows "No connection" or keeps waiting. Its codes are also shorter: 8 characters, not 14.
 
 **"No connection"**:
 
@@ -117,7 +119,7 @@ A second Windows PC gets internet through a proxy that turns on and off by itsel
 
 Keyboard layout, Caps Lock and Num Lock follow the second computer.
 
-Settings and the code are stored unencrypted: on Windows in `%LOCALAPPDATA%\InputHop\settings.ini`, on a Mac in the app's preferences (`io.github.eamirus.inputhop`).
+How the connection is protected: [docs/Security.md](docs/Security.md). Settings and the code are stored unencrypted: on Windows in `%LOCALAPPDATA%\InputHop\settings.ini`, on a Mac in the app's preferences (`io.github.eamirus.inputhop`).
 
 </details>
 
@@ -133,6 +135,7 @@ Windows: C++20, plain Win32. Mac: Swift. No third-party libraries in the apps; t
 - `Bridge`: connects and reconnects. `main.cpp`: window and tray.
 - `tests/`: everything that works without a real mouse, keyboard and Wi-Fi.
 - `mac/`: the app for a Mac as the second computer. It speaks the same protocol, so change `Link` and `Crypto` in both places.
+- `docs/ADR/`: why things are the way they are. [001: protocol version](docs/ADR/001_ProtocolVersion.md).
 
 </details>
 

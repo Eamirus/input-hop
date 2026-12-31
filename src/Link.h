@@ -35,7 +35,7 @@ struct PingStats
     uint32_t lastUs = 0, averageUs = 0, maxUs = 0;
 };
 
-enum class LinkResult { HandshakeFailed, WrongCode, Disconnected };
+enum class LinkResult { HandshakeFailed, WrongVersion, WrongCode, Disconnected };
 
 class Link
 {
@@ -50,7 +50,7 @@ public:
     PingStats TakePing();
 
 private:
-    bool Handshake(const Key256& master, bool isHost, CipherStream& tx, CipherStream& rx, bool& wrongCode);
+    bool Handshake(const Key256& master, bool isHost, CipherStream& tx, CipherStream& rx, LinkResult& failure);
     void SendLoop(CipherStream& tx);
     void RecordPing(uint32_t rttUs);
     bool SendMessages(CipherStream& tx, const std::vector<Msg>& messages) const;
