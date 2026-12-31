@@ -8,14 +8,16 @@ public struct PingStats {
     public var maxUs: UInt32 = 0
 }
 
-enum LinkResult { case handshakeFailed, wrongCode, disconnected }
+enum LinkResult { case handshakeFailed, wrongVersion, wrongCode, disconnected }
 
 /// Wraps around every 71 minutes, so it is only good for differences.
 private func nowUs() -> UInt32 { UInt32(truncatingIfNeeded: DispatchTime.now().uptimeNanoseconds / 1000) }
 
 /// The guest end of the connection described in src/Link.cpp. One object serves one Client session.
 final class Link {
-    private static let magic = Array("MBR1".utf8)
+    private static let magic = Array("MBR".utf8)
+    /// Must match src/Link.cpp. See docs/ADR/001_ProtocolVersion.md.
+    private static let protocolVersion = UInt8(ascii: "2")
     private static let nonceSize = 16
     private static let frameSize = Msg.size + CipherStream.tagSize
     private static let deadPeerTimeout = timeval(tv_sec: 3, tv_usec: 500_000)
@@ -54,10 +56,11 @@ final class Link {
 
         // Handshake
         let mine = (0..<Self.nonceSize).map { _ in UInt8.random(in: .min ... .max) }
-        guard sendAll(socket, Self.magic + mine),
-              let greeting = receive(socket, Self.magic.count + Self.nonceSize),
+        guard sendAll(socket, Self.magic + [Self.protocolVersion] + mine),
+              let greeting = receive(socket, Self.magic.count + 1 + Self.nonceSize),
               Array(greeting.prefix(Self.magic.count)) == Self.magic else { return .handshakeFailed }
-        let theirs = Array(greeting.dropFirst(Self.magic.count))
+        guard greeting[Self.magic.count] == Self.protocolVersion else { return .wrongVersion }
+        let theirs = Array(greeting.dropFirst(Self.magic.count + 1))
         var rx = CipherStream(key: Pairing.sessionKey(master: master, label: "host->guest", hostNonce: theirs, guestNonce: mine))
         let guestKey = Pairing.sessionKey(master: master, label: "guest->host", hostNonce: theirs, guestNonce: mine)
         lock.lock()

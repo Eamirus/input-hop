@@ -5,7 +5,7 @@ import Foundation
 // Must match src/Crypto.cpp.
 public enum Pairing {
     static let alphabet = Set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
-    static let codeLength = 8
+    static let codeLength = 14
     static let keyIterations: UInt32 = 1_000_000
 
     /// nil if the code is not valid.

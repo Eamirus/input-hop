@@ -16,7 +16,18 @@ struct Settings
     bool hotspot = false;
 };
 
-enum class Status { Stopped, Waiting, Connecting, Connected, WrongCode, HostNotFound, Unreachable, PortBusy, HookFailed };
+enum class Status {
+    Stopped,
+    Waiting,
+    Connecting,
+    Connected,
+    WrongVersion,
+    WrongCode,
+    HostNotFound,
+    Unreachable,
+    PortBusy,
+    HookFailed
+};
 
 class Bridge
 {

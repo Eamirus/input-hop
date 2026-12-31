@@ -34,23 +34,24 @@ using Sealed = std::array<uint8_t, 12 + CipherStream::TagSize>;
 
 TEST(PairingCode, IsNormalized)
 {
-    EXPECT_EQ(NormalizePairingCode(L" abcd-efgh\r\n"), "ABCDEFGH");
-    EXPECT_EQ(NormalizePairingCode(L"ABCDEFGH"), "ABCDEFGH");
+    EXPECT_EQ(NormalizePairingCode(L" abcd-efgh-jklm-np\r\n"), "ABCDEFGHJKLMNP");
+    EXPECT_EQ(NormalizePairingCode(L"ABCDEFGHJKLMNP"), "ABCDEFGHJKLMNP");
 }
 
 TEST(PairingCode, BadCodeIsRefused)
 {
-    for (const wchar_t* code : {L"", L"ABCD-EFG", L"ABCD-EFGHJ", L"ABCD-EFG0", L"ABCD-EFG1", L"ABCD-EFGI", L"ABCD-EFGO",
-                                L"ABCD-EFG!", L"ABCD-EFG\x0410", L"ABCD-EFG\x0141"})
+    for (const wchar_t* code :
+         {L"", L"ABCD-EFGH", L"ABCD-EFGH-JKLM-N", L"ABCD-EFGH-JKLM-NPQ", L"ABCD-EFGH-JKLM-N0", L"ABCD-EFGH-JKLM-N1",
+          L"ABCD-EFGH-JKLM-NI", L"ABCD-EFGH-JKLM-NO", L"ABCD-EFGH-JKLM-N!", L"ABCD-EFGH-JKLM-N\x0410", L"ABCD-EFGH-JKLM-N\x0141"})
         EXPECT_EQ(NormalizePairingCode(code), "");
 }
 
 TEST(PairingCode, GeneratedCodeIsValidAndNew)
 {
     const std::wstring code = GeneratePairingCode();
-    ASSERT_EQ(code.size(), 9U);
-    EXPECT_EQ(code[4], L'-');
-    EXPECT_EQ(NormalizePairingCode(code).size(), 8U);
+    ASSERT_EQ(code.size(), 17U);
+    for (const size_t dash : {4U, 9U, 14U}) EXPECT_EQ(code[dash], L'-');
+    EXPECT_EQ(NormalizePairingCode(code).size(), 14U);
     EXPECT_NE(code, GeneratePairingCode());
 }
 
@@ -58,9 +59,9 @@ TEST(PairingCode, GeneratedCodeIsValidAndNew)
 TEST(Keys, MatchAnIndependentImplementation)
 {
     Key256 master;
-    ASSERT_TRUE(DeriveMasterKey("ABCDEFGH", master));
-    EXPECT_EQ(Hex(master), "2e74db0d1235a6e9235c5a0176fae75d31b405beaa570c72a727d6b49c333a33");
-    EXPECT_EQ(DeriveWifiPassword(master), L"5GKXQTZTAY");
+    ASSERT_TRUE(DeriveMasterKey("ABCDEFGHJKLMNP", master));
+    EXPECT_EQ(Hex(master), "da1f8b7bfe90738948fac96682d0c0387cf76a057838e452ea23c678db1fe887");
+    EXPECT_EQ(DeriveWifiPassword(master), L"3M3DNF9U3R");
 }
 
 TEST(Keys, EmptyCodeIsRefused)

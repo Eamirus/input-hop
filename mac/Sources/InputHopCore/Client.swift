@@ -15,7 +15,7 @@ public struct ClientSettings {
     }
 }
 
-public enum ClientStatus { case connecting, connected, wrongCode, hostNotFound, unreachable }
+public enum ClientStatus { case connecting, connected, wrongVersion, wrongCode, hostNotFound, unreachable }
 
 /// Connects to the computer with the mouse and reconnects until stop(). One object is one run.
 public final class Client {
@@ -100,6 +100,7 @@ public final class Client {
             input.releaseAll()
             if stopped { break }
             switch result {
+            case .wrongVersion: onStatus(.wrongVersion)
             case .wrongCode: onStatus(.wrongCode)
             case .disconnected: onStatus(.connecting)
             case .handshakeFailed: onStatus(.unreachable)

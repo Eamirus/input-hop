@@ -219,6 +219,7 @@ const wchar_t* StatusText(Status s)
     case Status::Waiting: return L"Waiting for the second computer...";
     case Status::Connecting: return L"Connecting...";
     case Status::Connected: return L"Connected. Move the cursor past the screen edge.";
+    case Status::WrongVersion: return L"Different InputHop versions. Install the same one on both computers.";
     case Status::WrongCode: return L"The codes on the two computers do not match.";
     case Status::HostNotFound: return L"No computer with this name. Try its IP address.";
     case Status::Unreachable: return L"No connection. Check the address, network and firewall.";
@@ -310,7 +311,14 @@ void Layout(UINT dpi)
     if (old) DeleteObject(old);
 }
 
-void StartBridge(bool interactive)
+void ShowMainWindow()
+{
+    SetWindowTextW(Ctl(IdNames), LocalAddresses().c_str());
+    ShowWindow(g_window, SW_SHOWNORMAL);
+    SetForegroundWindow(g_window);
+}
+
+void StartBridge()
 {
     Settings s;
     s.isHost = HostSelected();
@@ -323,11 +331,16 @@ void StartBridge(bool interactive)
 
     const auto fail = [&](const wchar_t* text, int focus)
     {
-        if (interactive) MessageBoxW(g_window, text, AppName, MB_ICONINFORMATION);
+        // At Windows startup and from the tray menu the window is hidden.
+        ShowMainWindow();
+        MessageBoxW(g_window, text, AppName, MB_ICONINFORMATION);
         SetFocus(Ctl(focus));
     };
     const std::string code = NormalizePairingCode(s.code);
-    if (code.empty()) return fail(L"Enter the pairing code from the computer with the mouse: 8 letters and digits.", IdCode);
+    if (code.empty())
+        return fail(L"Enter the pairing code from the computer with the mouse: 14 letters and digits.\n\n"
+                    L"If the code there is shorter, update InputHop on that computer.",
+                    IdCode);
     if (!s.isHost && s.address.empty()) return fail(L"Enter the address of the computer with the mouse.", IdAddress);
 
     if (!DeriveMasterKey(code, g_master)) return;
@@ -350,13 +363,6 @@ void ShowTrayMenu()
     SetForegroundWindow(g_window);
     TrackPopupMenu(menu, TPM_RIGHTBUTTON, p.x, p.y, 0, g_window, nullptr);
     DestroyMenu(menu);
-}
-
-void ShowMainWindow()
-{
-    SetWindowTextW(Ctl(IdNames), LocalAddresses().c_str());
-    ShowWindow(g_window, SW_SHOWNORMAL);
-    SetForegroundWindow(g_window);
 }
 
 void CreateControls()
@@ -412,7 +418,7 @@ void OnCommand(int id)
         }
         else
         {
-            StartBridge(true);
+            StartBridge();
         }
         break;
     case IdTrayOpen: ShowMainWindow(); break;
@@ -518,7 +524,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmdLine, int)
     Layout(dpi);
     UpdateControls();
 
-    if (std::wstring(cmdLine).find(L"--tray") != std::wstring::npos) StartBridge(false);
+    if (std::wstring(cmdLine).find(L"--tray") != std::wstring::npos) StartBridge();
     else ShowMainWindow();
 
     MSG msg;

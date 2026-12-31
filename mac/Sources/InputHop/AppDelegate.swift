@@ -78,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func buildWindow() {
         codeField.stringValue = defaults.string(forKey: Key.code) ?? ""
-        codeField.placeholderString = "ABCD-EFGH"
+        codeField.placeholderString = "ABCD-EFGH-JKLM-NP"
         addressField.stringValue = defaults.string(forKey: Key.address) ?? ""
         addressField.placeholderString = "192.168.1.10"
         speedField.stringValue = String(defaults.object(forKey: Key.speed) as? Int ?? 100)
@@ -169,7 +169,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let code = codeField.stringValue
         let address = addressField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Pairing.normalize(code) != nil else {
-            return refuse("Enter the pairing code from the computer with the mouse: 8 letters and digits.", codeField)
+            return refuse("Enter the pairing code from the computer with the mouse: 14 letters and digits. "
+                + "If the code there is shorter, update InputHop on that computer.", codeField)
         }
         guard !address.isEmpty else { return refuse("Enter the address of the computer with the mouse.", addressField) }
         let speed = min(max(Int(speedField.stringValue) ?? 100, 10), 500)
@@ -245,6 +246,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch status {
         case .connecting: return "Connecting..."
         case .connected: return "Connected."
+        case .wrongVersion: return "Different InputHop versions. Install the same one on both computers."
         case .wrongCode: return "The codes on the two computers do not match."
         case .hostNotFound: return "No computer with this name. Try its IP address."
         case .unreachable:

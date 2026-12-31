@@ -93,7 +93,8 @@ void Bridge::HostLoop()
             });
         HostInput::Stop();
         if (m_stop) break;
-        if (result == LinkResult::WrongCode) m_onStatus(Status::WrongCode);
+        if (result == LinkResult::WrongVersion) m_onStatus(Status::WrongVersion);
+        else if (result == LinkResult::WrongCode) m_onStatus(Status::WrongCode);
         else if (result == LinkResult::Disconnected && hookOk) m_onStatus(Status::Waiting);
     }
     closesocket(listener);
@@ -147,7 +148,8 @@ void Bridge::GuestLoop()
         input.ReleaseAll();
         SystemProxy::Restore();
         if (m_stop) break;
-        m_onStatus(result == LinkResult::WrongCode      ? Status::WrongCode
+        m_onStatus(result == LinkResult::WrongVersion   ? Status::WrongVersion
+                   : result == LinkResult::WrongCode    ? Status::WrongCode
                    : result == LinkResult::Disconnected ? Status::Connecting
                                                         : Status::Unreachable);
         Pause(1500);

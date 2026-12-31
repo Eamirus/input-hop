@@ -47,7 +47,7 @@ let arguments = CommandLine.arguments
 if arguments.count == 3, arguments[1] == "connect", let port = UInt16(arguments[2]) {
     let recorder = Recorder()
     recorder.live = true
-    let client = Client(settings: ClientSettings(code: "abcd-efgh", address: "127.0.0.1"), port: port, output: recorder) {
+    let client = Client(settings: ClientSettings(code: "abcd-efgh-jklm-np", address: "127.0.0.1"), port: port, output: recorder) {
         print("status \($0)")
     }
     client.start()
@@ -71,8 +71,9 @@ func guest(ctrlAsCommand: Bool = false, speed: Int = 100) -> GuestInput {
     return GuestInput(output: recorder, speedPercent: speed, ctrlAsCommand: ctrlAsCommand) { sent.append($0) }
 }
 
-check("code is normalized", Pairing.normalize(" abcd-efgh "), "ABCDEFGH")
-check("bad code is refused", Pairing.normalize("ABCD-EFG0"), nil)
+check("code is normalized", Pairing.normalize(" abcd-efgh-jklm-np "), "ABCDEFGHJKLMNP")
+check("bad code is refused", Pairing.normalize("ABCD-EFGH-JKLM-N0"), nil)
+check("code of the old length is refused", Pairing.normalize("ABCD-EFGH"), nil)
 
 var input = guest()
 input.handle(Msg(.move, x: 5))

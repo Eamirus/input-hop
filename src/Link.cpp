@@ -13,7 +13,9 @@
 namespace
 {
 constexpr size_t FrameSize = sizeof(Msg) + CipherStream::TagSize;
-constexpr char Magic[4] = {'M', 'B', 'R', '1'};
+constexpr char Magic[3] = {'M', 'B', 'R'};
+// Raise it when an older InputHop cannot work with this one, here and in Link.swift. See docs/ADR/001_ProtocolVersion.md.
+constexpr char ProtocolVersion = '2';
 constexpr DWORD DeadPeerTimeoutMs = 3500;
 constexpr DWORD MinSendIntervalMs = 4;
 constexpr std::chrono::milliseconds PingInterval{100};
@@ -25,11 +27,14 @@ uint32_t NowUs()
     return static_cast<uint32_t>(duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count());
 }
 
+// Not encrypted. Its layout must never change: this is how any two versions recognize each other.
 struct Greeting
 {
-    char magic[4];
+    char magic[3];
+    char version;
     uint8_t nonce[16];
 };
+static_assert(sizeof(Greeting) == 20, "wire format");
 
 bool RecvAll(SOCKET s, void* data, size_t size)
 {
@@ -53,13 +58,20 @@ bool DeriveSessionKey(const Key256& master, const char* label, const Greeting& h
 }
 }
 
-bool Link::Handshake(const Key256& master, bool isHost, CipherStream& tx, CipherStream& rx, bool& wrongCode)
+bool Link::Handshake(const Key256& master, bool isHost, CipherStream& tx, CipherStream& rx, LinkResult& failure)
 {
+    failure = LinkResult::HandshakeFailed;
     Greeting mine{}, theirs{};
     std::memcpy(mine.magic, Magic, sizeof(Magic));
+    mine.version = ProtocolVersion;
     if (!RandomBytes(mine.nonce, sizeof(mine.nonce))) return false;
     if (!SendAll(m_socket, &mine, sizeof(mine)) || !RecvAll(m_socket, &theirs, sizeof(theirs))) return false;
     if (std::memcmp(theirs.magic, Magic, sizeof(Magic)) != 0) return false;
+    if (theirs.version != ProtocolVersion)
+    {
+        failure = LinkResult::WrongVersion;
+        return false;
+    }
 
     const Greeting& host = isHost ? mine : theirs;
     const Greeting& guest = isHost ? theirs : mine;
@@ -75,8 +87,9 @@ bool Link::Handshake(const Key256& master, bool isHost, CipherStream& tx, Cipher
     if (!SendMessages(tx, {hello}) || !RecvAll(m_socket, frame, sizeof(frame))) return false;
 
     Msg reply;
-    wrongCode = !rx.Open(frame, sizeof(Msg), reinterpret_cast<uint8_t*>(&reply)) || reply.type != MsgType::Hello;
-    return !wrongCode;
+    if (rx.Open(frame, sizeof(Msg), reinterpret_cast<uint8_t*>(&reply)) && reply.type == MsgType::Hello) return true;
+    failure = LinkResult::WrongCode;
+    return false;
 }
 
 LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost, const std::function<void()>& onReady,
@@ -93,8 +106,7 @@ LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost, const std
 
     LinkResult result = LinkResult::HandshakeFailed;
     CipherStream tx, rx;
-    bool wrongCode = false;
-    if (Handshake(master, isHost, tx, rx, wrongCode))
+    if (Handshake(master, isHost, tx, rx, result))
     {
         {
             std::scoped_lock lock(m_queueMutex);
@@ -134,10 +146,6 @@ LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost, const std
         shutdown(socket, SD_BOTH);
         sender.join();
         result = LinkResult::Disconnected;
-    }
-    else if (wrongCode)
-    {
-        result = LinkResult::WrongCode;
     }
 
     {

@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <chrono>
 #include <cstring>
 #include <future>
@@ -112,6 +113,26 @@ TEST_F(LinkTest, NoticesAnotherCode)
     EXPECT_EQ(result.get(), LinkResult::WrongCode);
 }
 
+// The greeting of InputHop 1.0.0, whose protocol version is '1'.
+TEST_F(LinkTest, NoticesAnotherVersion)
+{
+    constexpr std::array<uint8_t, 20> Old = {'M', 'B', 'R', '1', 1, 2, 3};
+    for (const bool isHost : {true, false})
+    {
+        SOCKET peer = INVALID_SOCKET, own = INVALID_SOCKET;
+        ASSERT_NO_FATAL_FAILURE(MakePair(peer, own));
+        ASSERT_TRUE(SendAll(peer, Old.data(), Old.size()));
+        Link link;
+        EXPECT_EQ(
+            link.Run(own, master, isHost, [] { ADD_FAILURE() << "connected"; }, [](const Msg&) {}), LinkResult::WrongVersion);
+        // The other side gets the greeting, so it can notice the same, and nothing after it.
+        std::array<char, 64> got{};
+        EXPECT_EQ(recv(peer, got.data(), static_cast<int>(got.size()), MSG_WAITALL), 20);
+        EXPECT_EQ(std::memcmp(got.data(), "MBR2", 4), 0);
+        closesocket(peer);
+    }
+}
+
 TEST_F(LinkTest, RefusesAnotherProgram)
 {
     auto result = RunHost();
@@ -170,10 +191,10 @@ protected:
         LinkTest::SetUp();
         result = RunHost([this] { host.Post(Message(MsgType::Enter, 0x01020304, -2)); });
 
-        uint8_t mine[20] = {'M', 'B', 'R', '1', 1, 2, 3}, theirs[20];
+        uint8_t mine[20] = {'M', 'B', 'R', '2', 1, 2, 3}, theirs[20];
         ASSERT_TRUE(SendAll(guestSocket, mine, sizeof(mine)));
         ASSERT_TRUE(Receive(theirs, sizeof(theirs)));
-        ASSERT_EQ(std::memcmp(theirs, "MBR1", 4), 0);
+        ASSERT_EQ(std::memcmp(theirs, "MBR2", 4), 0);
 
         const auto derive = [&](std::string input)
         {
