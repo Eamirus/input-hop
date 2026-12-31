@@ -38,17 +38,36 @@
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "INPUTHOP_ASAN": "ON"
       }
+    },
+    {
+      "name": "clang-debug",
+      "displayName": "clang-cl from LLVM_ROOT for debugging",
+      "inherits": "clang",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "clang-coverage",
+      "displayName": "clang-cl from LLVM_ROOT with test coverage",
+      "inherits": "clang",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "INPUTHOP_COVERAGE": "ON"
+      }
     }
   ],
   "buildPresets": [
     { "name": "msvc", "configurePreset": "msvc" },
     { "name": "clang", "configurePreset": "clang" },
-    { "name": "clang-asan", "configurePreset": "clang-asan" }
+    { "name": "clang-asan", "configurePreset": "clang-asan" },
+    { "name": "clang-debug", "configurePreset": "clang-debug" },
+    { "name": "clang-coverage", "configurePreset": "clang-coverage" }
   ],
   "testPresets": [
     { "name": "base", "hidden": true, "output": { "outputOnFailure": true }, "execution": { "jobs": 4, "noTestsAction": "error" } },
     { "name": "msvc", "inherits": "base", "configurePreset": "msvc" },
     { "name": "clang", "inherits": "base", "configurePreset": "clang" },
-    { "name": "clang-asan", "inherits": "base", "configurePreset": "clang-asan" }
+    { "name": "clang-asan", "inherits": "base", "configurePreset": "clang-asan" },
+    { "name": "clang-debug", "inherits": "base", "configurePreset": "clang-debug" },
+    { "name": "clang-coverage", "inherits": "base", "configurePreset": "clang-coverage" }
   ]
 }

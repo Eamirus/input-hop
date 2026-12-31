@@ -165,12 +165,21 @@ For clang, unpack [LLVM](https://github.com/llvm/llvm-project/releases) 23 or ne
 | `msvc` | the same compiler as the released exe |
 | `clang` | a second compiler finds other mistakes |
 | `clang-asan` | the tests also catch memory errors |
+| `clang-debug` | for a debugger |
+| `clang-coverage` | shows which lines the tests run |
 
 Before a commit:
 
 ```powershell
 cmake --build --preset clang --target format
 cmake --build --preset clang --target tidy
+```
+
+Test coverage, the report is `build\clang-coverage\coverage\html\index.html`:
+
+```powershell
+cmake --preset clang-coverage
+cmake --build --preset clang-coverage --target coverage
 ```
 
 To keep the reformatting commit out of `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`.

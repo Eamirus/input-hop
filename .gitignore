@@ -1,5 +1,7 @@
 build/
 *.exe
 .vs/
+.vscode/
+.cache/
 mac/.build/
 CMakeUserPresets.json

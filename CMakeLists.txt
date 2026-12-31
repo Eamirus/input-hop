@@ -12,6 +12,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION
 endif()
 
 option(INPUTHOP_ASAN "Build with AddressSanitizer (clang only)" OFF)
+option(INPUTHOP_COVERAGE "Measure test coverage (clang only)" OFF)
 option(INPUTHOP_TESTS "Build the tests. Downloads GoogleTest" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -20,6 +21,9 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 if(INPUTHOP_ASAN)
     include(cmake/Asan.cmake)
+endif()
+if(INPUTHOP_COVERAGE)
+    include(cmake/Coverage.cmake)
 endif()
 
 # Everything except the window, so that the tests can link it.
@@ -46,6 +50,9 @@ endif()
 if(INPUTHOP_TESTS)
     enable_testing()
     add_subdirectory(tests)
+    if(INPUTHOP_COVERAGE)
+        inputhop_add_coverage_targets()
+    endif()
 endif()
 
 include(cmake/ClangTools.cmake)

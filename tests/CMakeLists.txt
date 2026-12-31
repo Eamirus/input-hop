@@ -16,5 +16,10 @@ if(INPUTHOP_ASAN)
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${INPUTHOP_ASAN_DLL}" "$<TARGET_FILE_DIR:InputHopTests>" VERBATIM)
 endif()
 
+set(testProperties TIMEOUT 30)
+if(INPUTHOP_COVERAGE)
+    list(APPEND testProperties ENVIRONMENT "LLVM_PROFILE_FILE=${INPUTHOP_PROFILE_FILE}")
+endif()
+
 include(GoogleTest)
-gtest_discover_tests(InputHopTests DISCOVERY_TIMEOUT 30 PROPERTIES TIMEOUT 30)
+gtest_discover_tests(InputHopTests DISCOVERY_TIMEOUT 30 PROPERTIES ${testProperties})
