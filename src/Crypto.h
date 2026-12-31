@@ -9,7 +9,7 @@ using Key256 = std::array<uint8_t, 32>;
 bool RandomBytes(void* out, size_t size);
 bool HmacSha256(const void* key, size_t keySize, const void* data, size_t dataSize, Key256& out);
 
-// 8 characters from a 32-character alphabet = 40 bits of randomness. The slow DeriveMasterKey is what makes brute force expensive.
+// 14 characters from a 32-character alphabet = 70 bits of randomness. The slow DeriveMasterKey is what makes brute force expensive.
 std::wstring GeneratePairingCode();
 // Empty string if the code is not valid.
 std::string NormalizePairingCode(const std::wstring& code);

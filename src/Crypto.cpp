@@ -7,7 +7,7 @@
 namespace
 {
 constexpr char CodeAlphabet[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-constexpr size_t CodeLength = 8;
+constexpr size_t CodeLength = 14;
 // Work needed to check one code in a brute-force attack. Change it on both computers at once.
 constexpr ULONGLONG KeyIterations = 1'000'000;
 

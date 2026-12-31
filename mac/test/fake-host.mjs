@@ -80,12 +80,12 @@ const check = (name, ok) => { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL
 const timeout = setTimeout(() => { console.log('FAIL timeout\n' + output); guest.kill(); process.exit(1); }, 40_000);
 
 // 1. Another code.
-await serve(await accept(), masterFor('ZZZZZZZZ')).then(() => check('wrong code is refused', false), () => {});
+await serve(await accept(), masterFor('ZZZZZZZZZZZZZZ')).then(() => check('wrong code is refused', false), () => {});
 await sleep(300);
 check('wrong code is reported', output.includes('status wrongCode'));
 
 // 2. The right code, input, ping, leaving.
-let host = await serve(await accept(), masterFor('ABCDEFGH'));
+let host = await serve(await accept(), masterFor('ABCDEFGHJKLMNP'));
 const seen = { pings: 0, pong: null, leave: null };
 (async () => {
   for (let m; (m = await host.receive());) {
@@ -116,7 +116,7 @@ await sleep(200);
 host.socket.destroy();
 await sleep(300);
 check('held key is released when the link breaks', output.trimEnd().includes('key 0 down\nkey 0 up'));
-host = await serve(await accept(), masterFor('ABCDEFGH'));
+host = await serve(await accept(), masterFor('ABCDEFGHJKLMNP'));
 check('reconnects', true);
 
 // 4. The host goes silent without closing the connection.

@@ -327,7 +327,7 @@ void StartBridge(bool interactive)
         SetFocus(Ctl(focus));
     };
     const std::string code = NormalizePairingCode(s.code);
-    if (code.empty()) return fail(L"Enter the pairing code from the computer with the mouse: 8 letters and digits.", IdCode);
+    if (code.empty()) return fail(L"Enter the pairing code from the computer with the mouse: 14 letters and digits.", IdCode);
     if (!s.isHost && s.address.empty()) return fail(L"Enter the address of the computer with the mouse.", IdAddress);
 
     if (!DeriveMasterKey(code, g_master)) return;
