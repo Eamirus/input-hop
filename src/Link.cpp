@@ -87,7 +87,7 @@ LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost, const std
     setsockopt(socket, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&DeadPeerTimeoutMs), sizeof(DWORD));
     setsockopt(socket, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char*>(&DeadPeerTimeoutMs), sizeof(DWORD));
     {
-        std::lock_guard lock(m_socketMutex);
+        std::scoped_lock lock(m_socketMutex);
         m_socket = socket;
     }
 
@@ -97,7 +97,7 @@ LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost, const std
     if (Handshake(master, isHost, tx, rx, wrongCode))
     {
         {
-            std::lock_guard lock(m_queueMutex);
+            std::scoped_lock lock(m_queueMutex);
             m_queue.clear();
             m_open = true;
         }
@@ -127,7 +127,7 @@ LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost, const std
         }
 
         {
-            std::lock_guard lock(m_queueMutex);
+            std::scoped_lock lock(m_queueMutex);
             m_open = false;
         }
         m_queueSignal.notify_all();
@@ -141,7 +141,7 @@ LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost, const std
     }
 
     {
-        std::lock_guard lock(m_socketMutex);
+        std::scoped_lock lock(m_socketMutex);
         m_socket = INVALID_SOCKET;
     }
     closesocket(socket);
@@ -150,14 +150,14 @@ LinkResult Link::Run(SOCKET socket, const Key256& master, bool isHost, const std
 
 void Link::Interrupt()
 {
-    std::lock_guard lock(m_socketMutex);
+    std::scoped_lock lock(m_socketMutex);
     if (m_socket != INVALID_SOCKET) shutdown(m_socket, SD_BOTH);
 }
 
 void Link::Post(const Msg& msg)
 {
     {
-        std::lock_guard lock(m_queueMutex);
+        std::scoped_lock lock(m_queueMutex);
         if (!m_open) return;
         if (msg.type == MsgType::Move && !m_queue.empty() && m_queue.back().type == MsgType::Move)
         {
@@ -174,7 +174,7 @@ void Link::Post(const Msg& msg)
 
 void Link::RecordPing(uint32_t rttUs)
 {
-    std::lock_guard lock(m_pingMutex);
+    std::scoped_lock lock(m_pingMutex);
     ++m_pingCount;
     m_pingLast = rttUs;
     m_pingSum += rttUs;
@@ -183,7 +183,7 @@ void Link::RecordPing(uint32_t rttUs)
 
 PingStats Link::TakePing()
 {
-    std::lock_guard lock(m_pingMutex);
+    std::scoped_lock lock(m_pingMutex);
     PingStats stats;
     if (m_pingCount) stats = {m_pingCount, m_pingLast, static_cast<uint32_t>(m_pingSum / m_pingCount), m_pingMax};
     m_pingCount = m_pingLast = m_pingMax = 0;
@@ -232,7 +232,7 @@ void Link::SendLoop(CipherStream& tx)
     }
 }
 
-bool Link::SendMessages(CipherStream& tx, const std::vector<Msg>& messages)
+bool Link::SendMessages(CipherStream& tx, const std::vector<Msg>& messages) const
 {
     std::vector<uint8_t> wire(messages.size() * FrameSize);
     for (size_t i = 0; i < messages.size(); ++i)

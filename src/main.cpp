@@ -195,10 +195,10 @@ std::wstring LocalAddresses()
     }
     if (error == NO_ERROR)
     {
-        for (auto* a = list; a; a = a->Next)
+        for (const auto* a = list; a; a = a->Next)
         {
             if (a->OperStatus != IfOperStatusUp || !a->FirstGatewayAddress) continue;
-            for (auto* u = a->FirstUnicastAddress; u; u = u->Next)
+            for (const auto* u = a->FirstUnicastAddress; u; u = u->Next)
             {
                 wchar_t ip[INET_ADDRSTRLEN]{};
                 InetNtopW(AF_INET, &reinterpret_cast<sockaddr_in*>(u->Address.lpSockaddr)->sin_addr, ip, INET_ADDRSTRLEN);
@@ -480,7 +480,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmdLine, int)
 
     WSADATA wsa;
     WSAStartup(MAKEWORD(2, 2), &wsa);
-    INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_STANDARD_CLASSES};
+    const INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&icc);
 
     // If the previous run was cut off, the proxy may still be on.

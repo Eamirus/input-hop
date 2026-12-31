@@ -33,7 +33,7 @@ winrt::fire_and_forget Accept(WiFiDirectConnectionRequest request, std::shared_p
     {
         const WiFiDirectDevice device = co_await WiFiDirectDevice::FromIdAsync(request.DeviceInformation().Id());
         if (!device) co_return;
-        std::lock_guard lock(clients->mutex);
+        std::scoped_lock lock(clients->mutex);
         std::erase_if(clients->devices,
                       [](const WiFiDirectDevice& d) { return d.ConnectionStatus() == WiFiDirectConnectionStatus::Disconnected; });
         clients->devices.push_back(device);
@@ -58,7 +58,7 @@ public:
         const auto legacy = advertisement.LegacySettings(); // Appears as a normal Wi-Fi network with a password.
         legacy.IsEnabled(true);
         legacy.Ssid(NetworkName);
-        winrt::Windows::Security::Credentials::PasswordCredential credential;
+        const winrt::Windows::Security::Credentials::PasswordCredential credential;
         credential.Password(password);
         legacy.Passphrase(credential);
         m_publisher.Start();
@@ -78,9 +78,9 @@ public:
     AccessPoint(const AccessPoint&) = delete;
     AccessPoint& operator=(const AccessPoint&) = delete;
 
-    bool Starting() const { return m_publisher.Status() == WiFiDirectAdvertisementPublisherStatus::Created; }
-    bool Started() const { return m_publisher.Status() == WiFiDirectAdvertisementPublisherStatus::Started; }
-    WiFiDirectError Error() const { return *m_error; }
+    [[nodiscard]] bool Starting() const { return m_publisher.Status() == WiFiDirectAdvertisementPublisherStatus::Created; }
+    [[nodiscard]] bool Started() const { return m_publisher.Status() == WiFiDirectAdvertisementPublisherStatus::Started; }
+    [[nodiscard]] WiFiDirectError Error() const { return *m_error; }
 
 private:
     std::shared_ptr<Clients> m_clients = std::make_shared<Clients>();
@@ -97,10 +97,10 @@ std::wstring FindAddress()
     std::vector<uint8_t> buf(size);
     auto* list = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buf.data());
     if (GetAdaptersAddresses(AF_INET, GAA_FLAG_INCLUDE_GATEWAYS, nullptr, list, &size) != NO_ERROR) return {};
-    for (auto* a = list; a; a = a->Next)
+    for (const auto* a = list; a; a = a->Next)
     {
         if (a->IfType != IF_TYPE_IEEE80211 || a->OperStatus != IfOperStatusUp || a->FirstGatewayAddress) continue;
-        for (auto* u = a->FirstUnicastAddress; u; u = u->Next)
+        for (const auto* u = a->FirstUnicastAddress; u; u = u->Next)
         {
             const in_addr& ip = reinterpret_cast<sockaddr_in*>(u->Address.lpSockaddr)->sin_addr;
             if (ntohl(ip.s_addr) >> 16 == 0xA9FE) continue; // Temporary address, the real one is not assigned yet.
@@ -117,7 +117,7 @@ Hotspot::~Hotspot()
 {
     if (!m_thread.joinable()) return;
     {
-        std::lock_guard lock(m_mutex);
+        std::scoped_lock lock(m_mutex);
         m_quit = true;
     }
     m_signal.notify_all();
@@ -127,7 +127,7 @@ Hotspot::~Hotspot()
 void Hotspot::Set(const std::wstring& password)
 {
     {
-        std::lock_guard lock(m_mutex);
+        std::scoped_lock lock(m_mutex);
         m_password = password;
     }
     m_signal.notify_all();
@@ -142,14 +142,14 @@ bool Hotspot::IsOwnAddress(in_addr address)
 
 std::wstring Hotspot::Text()
 {
-    std::lock_guard lock(m_mutex);
+    std::scoped_lock lock(m_mutex);
     return m_text;
 }
 
 void Hotspot::SetText(const std::wstring& text)
 {
     {
-        std::lock_guard lock(m_mutex);
+        std::scoped_lock lock(m_mutex);
         if (m_text == text) return;
         m_text = text;
     }

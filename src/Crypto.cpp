@@ -36,11 +36,12 @@ bool HmacSha256(const void* key, size_t keySize, const void* data, size_t dataSi
 {
     BCRYPT_ALG_HANDLE alg = nullptr;
     BCRYPT_HASH_HANDLE hash = nullptr;
-    bool ok = BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, BCRYPT_ALG_HANDLE_HMAC_FLAG))
-           && BCRYPT_SUCCESS(BCryptCreateHash(alg, &hash, nullptr, 0, static_cast<PUCHAR>(const_cast<void*>(key)),
-                                              static_cast<ULONG>(keySize), 0))
-           && BCRYPT_SUCCESS(BCryptHashData(hash, static_cast<PUCHAR>(const_cast<void*>(data)), static_cast<ULONG>(dataSize), 0))
-           && BCRYPT_SUCCESS(BCryptFinishHash(hash, out.data(), static_cast<ULONG>(out.size()), 0));
+    const bool ok =
+        BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, BCRYPT_ALG_HANDLE_HMAC_FLAG))
+        && BCRYPT_SUCCESS(
+            BCryptCreateHash(alg, &hash, nullptr, 0, static_cast<PUCHAR>(const_cast<void*>(key)), static_cast<ULONG>(keySize), 0))
+        && BCRYPT_SUCCESS(BCryptHashData(hash, static_cast<PUCHAR>(const_cast<void*>(data)), static_cast<ULONG>(dataSize), 0))
+        && BCRYPT_SUCCESS(BCryptFinishHash(hash, out.data(), static_cast<ULONG>(out.size()), 0));
     if (hash) BCryptDestroyHash(hash);
     if (alg) BCryptCloseAlgorithmProvider(alg, 0);
     return ok;
@@ -123,11 +124,11 @@ bool CipherStream::Seal(const uint8_t* plain, size_t size, uint8_t* out)
                                         static_cast<ULONG>(size), &written, 0));
 }
 
-bool CipherStream::Open(const uint8_t* in, size_t plainSize, uint8_t* out)
+bool CipherStream::Open(const uint8_t* cipherAndTag, size_t plainSize, uint8_t* outPlain)
 {
     uint8_t nonce[12];
-    auto info = MakeAuthInfo(nonce, const_cast<uint8_t*>(in) + plainSize, m_counter++);
+    auto info = MakeAuthInfo(nonce, const_cast<uint8_t*>(cipherAndTag) + plainSize, m_counter++);
     ULONG written = 0;
-    return BCRYPT_SUCCESS(BCryptDecrypt(m_key, const_cast<PUCHAR>(in), static_cast<ULONG>(plainSize), &info, nullptr, 0, out,
-                                        static_cast<ULONG>(plainSize), &written, 0));
+    return BCRYPT_SUCCESS(BCryptDecrypt(m_key, const_cast<PUCHAR>(cipherAndTag), static_cast<ULONG>(plainSize), &info, nullptr, 0,
+                                        outPlain, static_cast<ULONG>(plainSize), &written, 0));
 }

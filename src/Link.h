@@ -53,7 +53,7 @@ private:
     bool Handshake(const Key256& master, bool isHost, CipherStream& tx, CipherStream& rx, bool& wrongCode);
     void SendLoop(CipherStream& tx);
     void RecordPing(uint32_t rttUs);
-    bool SendMessages(CipherStream& tx, const std::vector<Msg>& messages);
+    bool SendMessages(CipherStream& tx, const std::vector<Msg>& messages) const;
 
     std::mutex m_socketMutex;
     SOCKET m_socket = INVALID_SOCKET;

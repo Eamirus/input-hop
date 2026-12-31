@@ -44,7 +44,7 @@ void Bridge::Pause(DWORD ms) const
 
 void Bridge::HostLoop()
 {
-    SOCKET listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    const SOCKET listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     const BOOL exclusive = TRUE;
     setsockopt(listener, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const char*>(&exclusive), sizeof(exclusive));
     sockaddr_in addr{};
@@ -66,7 +66,7 @@ void Bridge::HostLoop()
         if (!WaitReadable(listener, 300)) continue;
         sockaddr_in peer{};
         int peerSize = sizeof(peer);
-        SOCKET s = accept(listener, reinterpret_cast<sockaddr*>(&peer), &peerSize);
+        const SOCKET s = accept(listener, reinterpret_cast<sockaddr*>(&peer), &peerSize);
         if (s == INVALID_SOCKET) continue;
         if (!IsLocalNetwork(peer))
         {
@@ -122,7 +122,7 @@ void Bridge::GuestLoop()
             Pause(3000);
             continue;
         }
-        for (auto* a = found; a && s == INVALID_SOCKET && !m_stop; a = a->ai_next)
+        for (const auto* a = found; a && s == INVALID_SOCKET && !m_stop; a = a->ai_next)
             s = ConnectWithTimeout(a->ai_addr, static_cast<int>(a->ai_addrlen), 3000, m_stop);
         FreeAddrInfoW(found);
         if (s == INVALID_SOCKET)

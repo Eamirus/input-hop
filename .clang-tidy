@@ -1,0 +1,30 @@
+# Written for clang-tidy 23, the one in LLVM_ROOT. Run: cmake --build --preset clang --target tidy
+#
+# Left out on purpose:
+#   signed-bitwise, no-int-to-ptr: WinAPI flags, LPARAM and WPARAM look like this everywhere.
+#   switch-missing-default-case, unhandled-code-paths: window messages have thousands of values.
+#   empty-catch: Hotspot ignores errors from Wi-Fi Direct.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-empty-catch,
+  -bugprone-signed-bitwise,
+  -bugprone-switch-missing-default-case,
+  -bugprone-unhandled-code-paths,
+  clang-analyzer-*,
+  concurrency-*,
+  performance-*,
+  -performance-enum-size,
+  -performance-no-int-to-ptr,
+  misc-const-correctness,
+  modernize-use-nodiscard,
+  modernize-use-ranges,
+  modernize-use-scoped-lock,
+  readability-inconsistent-declaration-parameter-name,
+  readability-make-member-function-const,
+  readability-qualified-auto
+WarningsAsErrors: '*'
+HeaderFilterRegex: '[\\/](src|tests)[\\/][^\\/]+\.h$'
+CheckOptions:
+  misc-const-correctness.AllowedTypes: '::std::scoped_lock;::std::unique_lock'

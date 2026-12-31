@@ -11,10 +11,10 @@
 
 namespace
 {
-constexpr size_t MaxHeader = 64 * 1024;
+constexpr size_t MaxHeader = size_t{64} * 1024;
 constexpr int MaxConnections = 400;
-constexpr ULONGLONG HeaderTimeoutMs = 30 * 1000;
-constexpr ULONGLONG IdleTimeoutMs = 60 * 60 * 1000;
+constexpr ULONGLONG HeaderTimeoutMs = ULONGLONG{30} * 1000;
+constexpr ULONGLONG IdleTimeoutMs = ULONGLONG{60} * 60 * 1000;
 
 std::atomic<int> g_connections{0};
 
@@ -26,6 +26,7 @@ struct Request
 
 bool SameText(std::string_view a, std::string_view b)
 {
+    // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): the length is passed.
     return a.size() == b.size() && _strnicmp(a.data(), b.data(), a.size()) == 0;
 }
 
@@ -107,7 +108,7 @@ SOCKET ConnectTo(const Request& request, const std::atomic<bool>& stop)
     hints.ai_flags = AI_ADDRCONFIG;
     if (getaddrinfo(request.host.c_str(), request.port.c_str(), &hints, &found) != 0) return INVALID_SOCKET;
     SOCKET s = INVALID_SOCKET;
-    for (auto* a = found; a && s == INVALID_SOCKET && !stop; a = a->ai_next)
+    for (const auto* a = found; a && s == INVALID_SOCKET && !stop; a = a->ai_next)
     {
         s = ConnectWithTimeout(a->ai_addr, static_cast<int>(a->ai_addrlen), 5000, stop);
         if (s != INVALID_SOCKET && IsThisComputer(s))
@@ -123,7 +124,7 @@ SOCKET ConnectTo(const Request& request, const std::atomic<bool>& stop)
 // Copies data in one direction until from closes.
 void Pump(SOCKET from, SOCKET to, const std::atomic<bool>& stop)
 {
-    std::array<char, 32 * 1024> buf;
+    std::array<char, size_t{32} * 1024> buf;
     ULONGLONG lastData = GetTickCount64();
     while (!stop && GetTickCount64() - lastData < IdleTimeoutMs)
     {

@@ -132,8 +132,8 @@ void GuestInput::Key(const Msg& msg)
 {
     if (msg.x < 0 || msg.x > 0xFF || msg.y < 0 || msg.y > 0xFF) return;
     // The virtual code of a key can change while it is held, so the scan code is compared.
-    const auto held = std::find_if(m_heldKeys.begin(), m_heldKeys.end(),
-                                   [&](const Msg& k) { return k.x == msg.x && k.a == msg.a && (msg.x || k.y == msg.y); });
+    const auto held =
+        std::ranges::find_if(m_heldKeys, [&](const Msg& k) { return k.x == msg.x && k.a == msg.a && (msg.x || k.y == msg.y); });
     if (msg.b)
     {
         if (held == m_heldKeys.end()) m_heldKeys.push_back(msg);

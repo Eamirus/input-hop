@@ -1,6 +1,7 @@
 #include "HostInput.h"
 
 #include <mmsystem.h>
+#include <algorithm>
 #include <atomic>
 #include <bitset>
 #include <future>
@@ -43,7 +44,7 @@ bool IsNearer(POINT p, POINT a, POINT b)
 
 bool AnyButtonDown()
 {
-    for (int vk : {VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2})
+    for (const int vk : {VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2})
         if (GetAsyncKeyState(vk) & 0x8000) return true;
     return false;
 }
@@ -203,7 +204,7 @@ HWND CreateCover()
     static const HCURSOR blank = []
     {
         BYTE andMask[128], xorMask[128]{};
-        std::fill(std::begin(andMask), std::end(andMask), BYTE{0xFF});
+        std::ranges::fill(andMask, BYTE{0xFF});
         return CreateCursor(GetModuleHandleW(nullptr), 0, 0, 32, 32, andMask, xorMask);
     }();
 

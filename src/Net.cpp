@@ -4,7 +4,7 @@
 
 bool SendAll(SOCKET s, const void* data, size_t size)
 {
-    auto* p = static_cast<const char*>(data);
+    const auto* p = static_cast<const char*>(data);
     while (size)
     {
         const int n = send(s, p, static_cast<int>(size), 0);
@@ -17,7 +17,7 @@ bool SendAll(SOCKET s, const void* data, size_t size)
 
 SOCKET ConnectWithTimeout(const sockaddr* addr, int size, ULONGLONG timeoutMs, const std::atomic<bool>& stop)
 {
-    SOCKET s = socket(addr->sa_family, SOCK_STREAM, IPPROTO_TCP);
+    const SOCKET s = socket(addr->sa_family, SOCK_STREAM, IPPROTO_TCP);
     if (s == INVALID_SOCKET) return s;
     u_long nonBlocking = 1;
     ioctlsocket(s, FIONBIO, &nonBlocking);
@@ -31,7 +31,7 @@ SOCKET ConnectWithTimeout(const sockaddr* addr, int size, ULONGLONG timeoutMs, c
             FD_ZERO(&connected);
             FD_SET(s, &connected);
             failed = connected;
-            timeval tv{0, 100 * 1000};
+            const timeval tv{0, 100 * 1000};
             if (select(0, nullptr, &connected, &failed, &tv) == 0) continue;
             ok = FD_ISSET(s, &connected);
             break;
@@ -52,6 +52,6 @@ bool WaitReadable(SOCKET s, long ms)
     fd_set set;
     FD_ZERO(&set);
     FD_SET(s, &set);
-    timeval tv{0, ms * 1000};
+    const timeval tv{0, ms * 1000};
     return select(0, &set, nullptr, nullptr, &tv) > 0;
 }
