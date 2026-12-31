@@ -12,6 +12,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION
 endif()
 
 option(INPUTHOP_ASAN "Build with AddressSanitizer (clang only)" OFF)
+option(INPUTHOP_TESTS "Build the tests. Downloads GoogleTest" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -40,6 +41,11 @@ if(MSVC)
 else()
     target_compile_options(InputHopCore PUBLIC -Wall -Wextra)
     target_link_options(InputHop PRIVATE -static -municode -s)
+endif()
+
+if(INPUTHOP_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif()
 
 include(cmake/ClangTools.cmake)

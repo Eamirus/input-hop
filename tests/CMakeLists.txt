@@ -1,0 +1,20 @@
+include(FetchContent)
+FetchContent_Declare(googletest
+    URL https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz
+    URL_HASH SHA256=6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+    DOWNLOAD_EXTRACT_TIMESTAMP OFF
+    SYSTEM)
+set(INSTALL_GTEST OFF)
+FetchContent_MakeAvailable(googletest)
+
+add_executable(InputHopTests
+    CryptoTest.cpp GuestInputTest.cpp LinkTest.cpp NetTest.cpp ProxyTest.cpp ScreenTest.cpp)
+target_link_libraries(InputHopTests PRIVATE InputHopCore GTest::gmock_main)
+
+if(INPUTHOP_ASAN)
+    add_custom_command(TARGET InputHopTests POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${INPUTHOP_ASAN_DLL}" "$<TARGET_FILE_DIR:InputHopTests>" VERBATIM)
+endif()
+
+include(GoogleTest)
+gtest_discover_tests(InputHopTests DISCOVERY_TIMEOUT 30 PROPERTIES TIMEOUT 30)
